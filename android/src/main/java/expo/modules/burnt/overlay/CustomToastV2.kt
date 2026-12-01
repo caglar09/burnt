@@ -86,7 +86,7 @@ internal class CustomToastV2(private val activity:Activity,private var d:Overlay
   }
   fun update(value:OverlayDescriptorV2,playHaptic:Boolean){d=value;render();if(playHaptic)haptic()}
   fun animateIn(completion:()->Unit)=s.animate(this,s.group(interaction,"animation"),bottom,completion)
-  fun invalidate(){finished=true;animate().cancel()}
+  fun invalidatePresentation(){finished=true;animate().cancel()}
   fun haptic(){
     val kind=s.text(d.options,"haptic")
     val feedback=when(kind){

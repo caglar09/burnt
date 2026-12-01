@@ -136,3 +136,13 @@ No gate passes inferred from standalone tests. Candidate renderer capabilities d
 | P04/P05 iOS renderer SDK and native smoke | QUEUED | no PASS at inspection |
 | P05 native Android smoke | IN PROGRESS | [run](https://github.com/caglar09/burnt/actions/runs/46701811992) |
 | Modern Foundation | BLOCKED | [job](https://github.com/caglar09/burnt/actions/runs/46700673955/job/142832987144): frozen lockfile update required |
+
+## Part 06 evidence
+| Case | Status | Evidence |
+|---|---|---|
+| P06 native/JS lifecycle source | CANDIDATE IMPLEMENTED | Same-owner resume, cleanup and deterministic race tests |
+| P06 Kotlin lane | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46718978487/job/142898835162), SHA 7cbe822 |
+| P06 standalone TypeScript | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46718978542/job/142898835144), SHA 7cbe822 |
+| P06 initial Android SDK compile | FAIL / FIXED SOURCE | [job](https://github.com/caglar09/burnt/actions/runs/46718978487/job/142898835641), name clash with View.invalidate; rerun required |
+| P06 same-owner resume, IME, memory, runtime UI | NOT RUN | PART_06_VERIFICATION.md |
+| G2 | OPEN | Modern build and required device evidence missing |

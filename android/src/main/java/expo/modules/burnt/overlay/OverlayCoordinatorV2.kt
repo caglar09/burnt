@@ -209,7 +209,7 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
     w?.setOnCancelListener(null); w?.setOnDismissListener(null); w?.dismiss()
   }
   private fun removeToast() {
-    toastEpoch++;cancelWatchdog(OverlayLaneV2.Kind.toast);bannerText?.invalidate()
+    toastEpoch++;cancelWatchdog(OverlayLaneV2.Kind.toast);bannerText?.invalidatePresentation()
     val w=toastWindow; toastWindow=null
     w?.setOnDismissListener(null); w?.dismiss()
     decorBanner?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
