@@ -2,6 +2,7 @@ import {
   Modal,
   ScrollView,
   SafeAreaView,
+  StatusBar,
   Platform,
   Pressable,
   StyleSheet,
@@ -11,7 +12,7 @@ import {
 
 import * as Burnt from "burnt";
 import { useState } from "react";
-import { StatusBar } from "expo-status-bar";
+
 
 
 export default function LegacyExamples({onExit}:{onExit:()=>void}) {
@@ -207,7 +208,7 @@ export default function LegacyExamples({onExit}:{onExit:()=>void}) {
     <>
       <SafeAreaView style={{flex:1}}><ScrollView contentContainerStyle={styles.container}>
         <Text style={[styles.text, styles.purple]} onPress={onExit}>Back to examples</Text>
-        <StatusBar style='dark' />
+        <StatusBar barStyle='dark-content' />
         {content}
         <Text
           style={[styles.text, styles.purple]}

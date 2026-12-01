@@ -1,7 +1,7 @@
 name: Native overlay smoke builds
 on:
   push:
-    branches: [master]
+    branches: [master, feat/part-07-theme-lab]
   pull_request:
 
 concurrency:

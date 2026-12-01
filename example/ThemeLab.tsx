@@ -1,9 +1,10 @@
 import React, {useEffect,useRef,useState} from "react";
-import {AppState,Button,Modal,Pressable,SafeAreaView,ScrollView,StyleSheet,Text,TextInput,View} from "react-native";
+import {AppState,Modal,Pressable,SafeAreaView,ScrollView,StyleSheet,Text,TextInput,View} from "react-native";
 import * as Burnt from "burnt";
 import type {DialogHandle,OverlayEvent,ToastHandle} from "burnt";
 import {initialSettings,prepareThemes,dialogExample,toastExample} from "./themeLabExamples";
 import type {LabSettings,DialogScenario} from "./themeLabExamples";
+import {ActionButton as Button,Tabs,Section,NativeStatus,LogPanel,ErrorBanner,useLabLog} from "./LabUI";
 
 function Choices<T extends string|number>({label,values,value,onChange}:{label:string;values:readonly T[];value:T;onChange:(v:T)=>void}){
   return <View style={styles.control}><Text style={styles.label}>{label}</Text><View style={styles.row}>{values.map(v=>
@@ -18,7 +19,9 @@ export default function ThemeLab({onExit}:{onExit:()=>void}){
   const [settings,setSettings]=useState<LabSettings>(initialSettings);
   const [capabilities,setCapabilities]=useState(()=>Burnt.getCapabilities());
   const [appState,setAppState]=useState(String(AppState.currentState));
-  const [history,setHistory]=useState<string[]>([]);
+  const logs=useLabLog();
+  const [tab,setTab]=useState<"Preview"|"Theme"|"Diagnostics">("Preview");
+  const [showJSON,setShowJSON]=useState(false);
   const [resolved,setResolved]=useState("");
   const [modal,setModal]=useState(false),[nested,setNested]=useState(false),[sheet,setSheet]=useState(false);
   const [taps,setTaps]=useState(0),[focused,setFocused]=useState(false);
@@ -27,11 +30,8 @@ export default function ThemeLab({onExit}:{onExit:()=>void}){
   const toast=useRef<ToastHandle|null>(null),dialog=useRef<DialogHandle|null>(null);
   const timers=useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const set=<K extends keyof LabSettings>(key:K,value:LabSettings[K])=>setSettings(old=>({...old,[key]:value}));
-  function log(value:string){if(mounted.current)setHistory(old=>[...old.slice(-39),value]);}
-  function safeError(error:unknown){
-    const code=(error as {code?:unknown}|null)?.code;
-    log("Error: "+(typeof code==="string"?code:"unexpected"));
-  }
+  function log(value:string){if(mounted.current)logs.info("Theme Lab",value);}
+  function safeError(error:unknown,operation="Theme Lab"){if(mounted.current)logs.error(operation,error);}
   function meta(kind:string,event:OverlayEvent){
     log(kind+" "+event.id+" #"+event.sequence+" "+event.state+(event.reason?" / "+event.reason:""));
   }
@@ -47,10 +47,10 @@ export default function ThemeLab({onExit}:{onExit:()=>void}){
     const timer=setTimeout(()=>{timers.current=timers.current.filter(t=>t!==timer);if(mounted.current)fn();},ms);
     timers.current.push(timer);
   }
-  async function run(fn:()=>void|Promise<void>){
-    try{await fn();}catch(e){safeError(e);}
+  async function run(fn:()=>void|Promise<void>,operation="Command"){
+    try{await fn();}catch(e){safeError(e,operation);}
   }
-  async function ready(fn:(selection:Awaited<ReturnType<typeof prepareThemes>>)=>void|Promise<void>){
+  async function ready(fn:(selection:Awaited<ReturnType<typeof prepareThemes>>)=>void|Promise<void>,operation="Resolve theme"){
     if(busyRef.current)return;
     busyRef.current=true;setBusy(true);
     try{
@@ -59,27 +59,29 @@ export default function ThemeLab({onExit}:{onExit:()=>void}){
       const result={dialog:Burnt.resolveTheme("dialog",selection.dialog),toast:Burnt.resolveTheme("toast",selection.toast)};
       setResolved(JSON.stringify(result,null,2));
       await fn(selection);
-    }catch(e){safeError(e);}
+    }catch(e){safeError(e,operation);}
     finally{busyRef.current=false;if(mounted.current)setBusy(false);}
   }
   function watchDialog(handle:DialogHandle){
     dialog.current=handle;
-    void handle.result.then(result=>log(result.status==="action"?"dialog result: action "+result.actionId:"dialog result: "+result.reason),safeError);
-    void handle.shown.catch(safeError);
+    const op="Dialog "+handle.id;
+    void handle.result.then(result=>logs.info(op,result.status==="action"?"action "+result.actionId:result.reason),e=>safeError(e,op));
+    void handle.shown.then(()=>logs.info(op,"shown"),e=>safeError(e,op));
   }
   function watchToast(handle:ToastHandle){
     toast.current=handle;
-    void handle.shown.catch(safeError);
-    void handle.hidden.then(e=>log("toast terminal: "+(e.reason??"unknown")),safeError);
+    const op="Toast "+handle.id;
+    void handle.shown.then(()=>logs.info(op,"shown"),e=>safeError(e,op));
+    void handle.hidden.then(e=>logs.info(op,"terminal: "+(e.reason??"unknown")),e=>safeError(e,op));
   }
   function showDialog(scenario:DialogScenario,withToast=false){
     void ready(selection=>{
       watchDialog(Burnt.showDialog(dialogExample(settings,selection.dialog,scenario)));
       if(withToast)later(()=>{void run(()=>watchToast(Burnt.showToast({...toastExample(settings,selection.toast),duration:8})));},1200);
-    });
+    },"Show dialog / "+scenario);
   }
   function showToast(persistent=false){
-    void ready(selection=>watchToast(Burnt.showToast({...toastExample(settings,selection.toast,"lab-live"),duration:persistent?0:settings.duration})));
+    void ready(selection=>watchToast(Burnt.showToast({...toastExample(settings,selection.toast,"lab-live"),duration:persistent?0:settings.duration})),"Show toast / "+settings.toastVariant);
   }
   function stress(){
     void ready(async selection=>{
@@ -104,41 +106,54 @@ export default function ThemeLab({onExit}:{onExit:()=>void}){
   }
   function panel(location:string){return <View style={styles.panel}>
     <Text style={styles.heading}>{location}</Text>
+    {location!=="Root Activity / scene"&&<ErrorBanner error={logs.latestError}/>}
+    {(!capabilities.dialogHandles||!capabilities.toastBanner)&&<Text style={styles.small}>Native v2 unavailable. See Diagnostics; theme editing remains available.</Text>}
     <Text style={styles.small}>AppState: {appState} · Outside taps: {taps} · Input focused: {String(focused)}</Text>
     <TextInput placeholder="Focus keyboard before showing toast" accessibilityLabel="Keyboard probe" testID="lab-keyboard" onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)} style={styles.input}/>
     <Button title="Outside tap counter" onPress={()=>setTaps(n=>n+1)}/>
-    <Button title="Show dialog" disabled={busy} onPress={()=>showDialog("standard")}/>
-    <Button title="Title-less dialog" disabled={busy} onPress={()=>showDialog("message-only")}/>
-    <Button title="Four actions / loading / disabled" disabled={busy} onPress={()=>showDialog("four-actions")}/>
-    <Button title="Long content" disabled={busy} onPress={()=>showDialog("long")}/>
-    <Button title="Localized / RTL text" disabled={busy} onPress={()=>showDialog("localized")}/>
-    <Button title="Prompt fields" disabled={busy} onPress={()=>showDialog("prompt")}/>
-    <Button title="Prompt + toast after 1.2s" disabled={busy} onPress={()=>showDialog("prompt",true)}/>
-    <Button title="Show toast" disabled={busy} onPress={()=>showToast()}/>
-    <Button title="Persistent toast / replace same ID" disabled={busy} onPress={()=>showToast(true)}/>
-    <Button title="Update last toast / 3s" onPress={()=>void run(async()=>{await toast.current?.update({title:"Updated in place",message:"Same instance",duration:3,icon:{type:"none"},haptic:"warning",testID:"lab-updated-toast"});})}/>
-    <Button title="Dismiss last toast" onPress={()=>void run(async()=>{await toast.current?.dismiss();})}/>
-    <Button title="Dismiss last dialog" onPress={()=>void run(async()=>{await dialog.current?.dismiss();})}/>
-    <Button title="Dismiss all dialogs / toasts" onPress={()=>void run(async()=>{await Burnt.dismissAllDialogs();await Burnt.dismissAllToasts();})}/>
-    <Button title="Queue three dialogs" disabled={busy} onPress={queue}/>
-    <Button title="Stress 20 replacements" disabled={busy} onPress={stress}/>
-    <Button title="Native timeout during JS block (1.2s)" disabled={busy} onPress={()=>void ready(selection=>{
+    <Text style={styles.heading}>Dialogs</Text>
+    <Button title="Show dialog" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("standard")}/>
+    <Button title="Title-less dialog" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("message-only")}/>
+    <Button title="Four actions / loading / disabled" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("four-actions")}/>
+    <Button title="Long content" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("long")}/>
+    <Button title="Localized / RTL text" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("localized")}/>
+    <Button title="Prompt fields" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("prompt")}/>
+    <Button title="Prompt + toast after 1.2s" disabled={busy||!capabilities.dialogHandles||!capabilities.toastBanner} onPress={()=>showDialog("prompt",true)}/>
+    <Text style={[styles.heading,{marginTop:16}]}>Toasts</Text>
+    <Button title="Show toast" disabled={busy||!capabilities.toastBanner} onPress={()=>showToast()}/>
+    <Button title="Persistent toast / replace same ID" disabled={busy||!capabilities.toastBanner} onPress={()=>showToast(true)}/>
+    <Button title="Update last toast / 3s" disabled={!capabilities.toastBanner} onPress={()=>void run(async()=>{await toast.current?.update({title:"Updated in place",message:"Same instance",duration:3,icon:{type:"none"},haptic:"warning",testID:"lab-updated-toast"});})}/>
+    <Button title="Dismiss last toast" disabled={!capabilities.toastBanner} onPress={()=>void run(async()=>{await toast.current?.dismiss();})}/>
+    <Button title="Dismiss last dialog" disabled={!capabilities.dialogHandles} onPress={()=>void run(async()=>{await dialog.current?.dismiss();})}/>
+    <Button title="Dismiss all dialogs / toasts" disabled={!capabilities.dialogHandles} onPress={()=>void run(async()=>{await Burnt.dismissAllDialogs();await Burnt.dismissAllToasts();})}/>
+    <Text style={[styles.heading,{marginTop:16}]}>Stress & lifecycle</Text>
+    <Button title="Queue three dialogs" disabled={busy||!capabilities.dialogHandles} onPress={queue}/>
+    <Button title="Stress 20 replacements" disabled={busy||!capabilities.toastBanner} onPress={stress}/>
+    <Button title="Native timeout during JS block (1.2s)" disabled={busy||!capabilities.toastBanner} onPress={()=>void ready(selection=>{
       const h=Burnt.showToast({...toastExample(settings,selection.toast),duration:1});watchToast(h);
       void h.shown.then(()=>{if(!mounted.current)return;const end=Date.now()+1200;while(Date.now()<end){/* deliberate bounded fixture-only JS load */}log("JS block ended");},safeError);
     })}/>
     <Button title="Legacy toast / alert" onPress={()=>void run(async()=>{await Burnt.toast({id:"lab-legacy",title:"Legacy toast",preset:"done"});await Burnt.alert({title:"Legacy alert",preset:"done"});})}/>
     <Text style={styles.small}>For resume: show persistent toast or prompt, type synthetic input, go Home, return. Rotate or destroy Activity to verify terminal cleanup.</Text>
   </View>;}
-  return <SafeAreaView style={styles.screen}><ScrollView keyboardShouldPersistTaps="always" contentContainerStyle={styles.content}>
-    <Text style={styles.title}>Burnt Theme Lab</Text>
-    <Text style={styles.small}>Native v2 candidate · Theme snapshots, host scenarios, lifecycle and event metadata</Text>
-    <Button title="Back to examples" onPress={()=>void exit()}/>
-    <View style={styles.panel}><Text style={styles.heading}>Capabilities</Text><Text selectable style={styles.mono}>{JSON.stringify(capabilities,null,2)}</Text>
-      <Button title="Refresh capabilities" onPress={()=>setCapabilities(Burnt.getCapabilities())}/>
-      <Button title="Try V2 API (older / missing native binary)" onPress={()=>void run(()=>watchToast(Burnt.showToast({title:"Capability check",duration:2})))}/>
-      <Button title="Unknown theme rejection (ERR_UNKNOWN_THEME)" onPress={()=>void run(()=>{Burnt.resolveTheme("dialog",{themeId:"lab-unregistered-theme"});})}/>
-      <Text style={styles.small}>Use an older native build or web to exercise genuine unsupported-capability errors. No fake capability flags.</Text>
+  return <SafeAreaView style={styles.screen}>
+    <View style={{paddingHorizontal:16,paddingTop:8}}>
+      <Text style={styles.title}>Theme Lab</Text>
+      <Text style={styles.small}>Native renderer preview · edit tokens · inspect results</Text>
+      <Button title="‹ Examples" secondary onPress={()=>void exit()}/>
+      <Tabs items={["Preview","Theme","Diagnostics"] as const} value={tab} onChange={setTab}/>
     </View>
+    <ErrorBanner error={logs.latestError} onOpen={()=>setTab("Diagnostics")}/>
+    <ScrollView keyboardShouldPersistTaps="always" contentContainerStyle={styles.content}>
+    {tab==="Diagnostics"&&<>
+      <NativeStatus onRefresh={setCapabilities}/>
+      <Section title="Negative tests" subtitle="Intentionally exercise unsupported and invalid requests.">
+        <Button title="Try V2 toast capability" onPress={()=>void run(()=>watchToast(Burnt.showToast({title:"Capability check",duration:2})),"Capability probe")}/>
+        <Button title="Unknown theme rejection" onPress={()=>void run(()=>{Burnt.resolveTheme("dialog",{themeId:"lab-unregistered-theme"});},"Unknown theme probe")}/>
+      </Section>
+      <LogPanel log={logs}/>
+    </>}
+    {tab==="Theme"&&<>
     <View style={styles.panel}><Text style={styles.heading}>Live theme editor</Text>
       <Choices label="Scope" values={["global","named","call"] as const} value={settings.scope} onChange={v=>set("scope",v)}/>
       <Choices label="Dialog layout" values={["standard","watermark","leading"] as const} value={settings.variant} onChange={v=>set("variant",v)}/>
@@ -161,21 +176,26 @@ export default function ThemeLab({onExit}:{onExit:()=>void}){
       <Choices label="Toast duration (seconds)" values={[0,1,3,5,10]} value={settings.duration} onChange={v=>set("duration",v)}/>
       <Button title="Apply / inspect resolved theme" disabled={busy} onPress={()=>void ready(()=>log("Theme resolved"))}/>
       <Button title="Reset editor" onPress={()=>{setSettings(initialSettings);setResolved("");void run(()=>Burnt.configure({dialog:{theme:null,themeId:null},toast:{theme:null,themeId:null}}));}}/>
-      {resolved!==""&&<Text selectable style={styles.mono}>{resolved}</Text>}
+      {resolved!==""&&<Button title={showJSON?"Hide resolved JSON":"Show resolved JSON"} secondary onPress={()=>setShowJSON(x=>!x)}/>}
+      {showJSON&&resolved!==""&&<Text selectable style={styles.mono}>{resolved}</Text>}
     </View>
-    {panel("Root Activity / scene")}
-    <Button title="Open RN Modal" onPress={()=>setModal(true)}/>
-    <Button title="Open bottom-sheet host (RN Modal)" onPress={()=>setSheet(true)}/>
-    <View style={styles.panel}><Text style={styles.heading}>Event history (last 40, no input values)</Text>
-      <Button title="Clear history" onPress={()=>setHistory([])}/>
-      <Text selectable style={styles.mono}>{history.join("\n")||"No events yet"}</Text>
-    </View>
+    </>}
+    {tab==="Preview"&&<>
+      <Section title="Current configuration" subtitle={settings.scope+" · "+settings.variant+" dialog · "+settings.toastVariant+" toast · "+settings.position}>
+        <Button title="Edit theme tokens" secondary onPress={()=>setTab("Theme")}/>
+        <Button title="Diagnostics / "+logs.errorCount+" errors" secondary onPress={()=>setTab("Diagnostics")}/>
+      </Section>
+      {panel("Root Activity / scene")}
+      <Button title="Open RN Modal" onPress={()=>setModal(true)}/>
+      <Button title="Open bottom-sheet host (RN Modal)" onPress={()=>setSheet(true)}/>
+    </>}
+    </ScrollView>
     <Modal visible={modal} onRequestClose={()=>setModal(false)}><SafeAreaView style={styles.screen}><ScrollView keyboardShouldPersistTaps="always" contentContainerStyle={styles.content}>
       {panel("RN Modal")}<Button title="Open nested Modal" onPress={()=>setNested(true)}/><Button title="Close Modal" onPress={()=>setModal(false)}/>
       <Modal visible={nested} onRequestClose={()=>setNested(false)}><SafeAreaView style={styles.screen}><ScrollView keyboardShouldPersistTaps="always" contentContainerStyle={styles.content}>{panel("Nested RN Modal")}<Button title="Close nested Modal" onPress={()=>setNested(false)}/></ScrollView></SafeAreaView></Modal>
     </ScrollView></SafeAreaView></Modal>
     <Modal transparent visible={sheet} animationType="slide" onRequestClose={()=>setSheet(false)}><View style={styles.sheetBackdrop}><View style={styles.sheet}><ScrollView keyboardShouldPersistTaps="always">{panel("Bottom-sheet host")}<Button title="Close sheet" onPress={()=>setSheet(false)}/></ScrollView></View></View></Modal>
-  </ScrollView></SafeAreaView>;
+  </SafeAreaView>;
 }
 const styles=StyleSheet.create({
   screen:{flex:1,backgroundColor:"#F1F5F9"},content:{padding:16,paddingBottom:40},title:{fontSize:28,fontWeight:"700",color:"#0F172A"},

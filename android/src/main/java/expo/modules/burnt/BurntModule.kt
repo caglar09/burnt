@@ -48,6 +48,12 @@ class BurntModule : Module() {
     if(code == null) promise.resolve(null) else promise.reject(code, "Coordinator probe rejected.", null)
   }
 
+  private fun capabilityDescriptor(): Map<String, Any> = mapOf(
+        "apiVersion" to 2, "schemaVersion" to 2,
+        "dialogTheming" to true, "dialogHandles" to true, "dialogEvents" to true,
+        "toastBanner" to true, "toastEvents" to true, "lifecycleResume" to true
+      )
+
   override fun definition() = ModuleDefinition {
     Name("Burnt")
     Events("onCoordinatorProbeEvent","onDialogEvent","onToastEvent")
@@ -107,13 +113,8 @@ class BurntModule : Module() {
     }
 
     // Candidate resume supports same-Activity, same-runtime return only.
-    Function("getCapabilities") {
-      mapOf(
-        "apiVersion" to 2, "schemaVersion" to 2,
-        "dialogTheming" to true, "dialogHandles" to true, "dialogEvents" to true,
-        "toastBanner" to true, "toastEvents" to true, "lifecycleResume" to true
-      )
-    }
+    Constants { mapOf("burntCapabilities" to capabilityDescriptor()) }
+    Function("getCapabilities") { capabilityDescriptor() }
 
     AsyncFunction("dialogAsync") { options: DialogOptions, promise: Promise ->
       val activity = appContext.currentActivity

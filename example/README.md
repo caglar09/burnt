@@ -40,3 +40,6 @@ yarn test --watch=false --runInBand
 ./node_modules/.bin/tsc -p example/tsconfig.lab.json
 ```
 See [Theme Lab guide](../docs/THEME_LAB_GUIDE.md), [acceptance criteria](../docs/ACCEPTANCE_CRITERIA.md) and [compatibility matrix](../docs/COMPATIBILITY_MATRIX.md). No claim of modern Expo/bare support, release performance, or device test PASS without actual evidence.
+
+## Troubleshooting V2 BLOCKED
+Check Native connection → Inspect native methods / JSON. A missing capability descriptor or missing showDialogV2/showToastV2 means the installed binary cannot prove v2 support. Legacy SDK uses the Expo event wrapper; modern modules use direct subscriptions. Rebuild the local native binary (Metro reload alone cannot add a native constant or method); turn off remote JS debugging. Stop other Metro servers and start the example from this directory. If still blocked, share the method inventory and capability source, plus the exact Xcode/Gradle build output. Theme Lab → Diagnostics and Overlay → Diagnostics show timestamped error/event entries and a selectable report. Native debug logs may contain additional underlying exceptions; do not share real prompt values. No Expo upgrade or clean prebuild required.

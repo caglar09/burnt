@@ -6,6 +6,7 @@ final class OverlayCoordinatorV2 {
   private let dialog = OverlayLaneV2(.dialog)
   private let toast = OverlayLaneV2(.toast)
   private weak var scene: UIWindowScene?
+  private weak var legacyHost: UIWindow?
   private var descriptors: [String: OverlayDescriptorV2] = [:]
   private var dialogWindow: UIWindow?
   private var toastWindow: PassthroughToastWindow?
@@ -36,7 +37,10 @@ final class OverlayCoordinatorV2 {
       self.resume()
     })
     observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
-      if self?.scene?.activationState == .background { self?.suspend() }
+      if self?.scene?.activationState == .background || self?.legacyHost != nil { self?.suspend() }
+    })
+    observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+      if self?.legacyHost != nil { self?.resume() }
     })
     observers.append(center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
       if self?.backgrounded == true { self?.drain(reason:"lifecycle") }
@@ -52,6 +56,20 @@ final class OverlayCoordinatorV2 {
           candidate.windows.contains(where: { $0.isKeyWindow && !$0.isHidden }) else { return nil }
     return candidate
   }
+  // AppDelegate-only applications do not register UIWindowScene. Never use this
+  // fallback if scene-based windows exist (including inactive/ambiguous scenes).
+  private func eligibleLegacyHost() -> UIWindow? {
+    let app=UIApplication.shared
+    guard app.connectedScenes.compactMap({$0 as? UIWindowScene}).isEmpty, app.applicationState == .active else {return nil}
+    if let host=legacyHost, !host.isHidden, host.rootViewController != nil {return host}
+    return app.windows.first(where: {$0.isKeyWindow && !$0.isHidden && $0.windowScene == nil && $0.rootViewController != nil && $0.windowLevel == .normal})
+  }
+  private var ownerActive: Bool {
+    if let owner=scene {return owner.activationState == .foregroundActive}
+    guard let host=legacyHost else{return false}
+    return UIApplication.shared.applicationState == .active && !host.isHidden && host.rootViewController != nil && host.windowScene == nil
+  }
+  private var ownerWindows: [UIWindow] {scene?.windows ?? (legacyHost != nil ? UIApplication.shared.windows : [])}
   private func duration(_ options: [String: Any]) -> Double? {
     guard let n = options["duration"] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(),
           n.doubleValue.isFinite, (0...60).contains(n.doubleValue) else { return nil }
@@ -64,8 +82,12 @@ final class OverlayCoordinatorV2 {
     if let expected=expected, d.kind != expected { return "ERR_INVALID_OPTIONS" }
     if d.kind == .dialog && !DialogValidationV2.valid(d) { return "ERR_INVALID_OPTIONS" }
     if d.kind == .toast && !ToastValidationV2.valid(d) { return "ERR_INVALID_OPTIONS" }
-    guard let owner = eligibleScene() else { return "ERR_HOST_UNAVAILABLE" }
-    guard scene == nil || scene === owner else { return "ERR_HOST_UNAVAILABLE" }
+    let owner = eligibleScene()
+    let fallback = owner == nil ? eligibleLegacyHost() : nil
+    guard owner != nil || fallback != nil else {return "ERR_HOST_UNAVAILABLE"}
+    if !dialog.isEmpty || !toast.isEmpty {
+      guard scene === owner, legacyHost === fallback else {return "ERR_HOST_UNAVAILABLE"}
+    }
     guard !descriptors.keys.contains(d.instanceId) else { return "ERR_INVALID_OPTIONS" }
     let lifecycle = d.options["lifecycle"] as? String ?? "dismiss"
     guard ["dismiss","resume"].contains(lifecycle) else { return "ERR_INVALID_OPTIONS" }
@@ -73,7 +95,7 @@ final class OverlayCoordinatorV2 {
     let seconds: Double? = kind == .toast ? duration(d.options) : 0
     guard let seconds = seconds else { return "ERR_INVALID_OPTIONS" }
     tick()
-    scene = owner
+    scene = owner; legacyHost = fallback
     let request = OverlayLaneV2.Request(id: d.id, instanceId: d.instanceId, enqueuedAt: now, duration: seconds, resumeOnBackground: lifecycle == "resume")
     let admission = lane(kind).admit(request, policy: d.options["queuePolicy"] as? String ?? "enqueue")
     if let error = admission.error { schedule(); return error }
@@ -115,7 +137,7 @@ final class OverlayCoordinatorV2 {
     timer = work
     DispatchQueue.main.asyncAfter(deadline: .now() + max(0.001, deadline - now), execute: work)
   }
-  private func idle() { if dialog.isEmpty && toast.isEmpty { scene = nil; backgrounded=false; _=dialog.drain(reason:"lifecycle"); _=toast.drain(reason:"lifecycle") } }
+  private func idle() { if dialog.isEmpty && toast.isEmpty { scene = nil; legacyHost = nil; backgrounded=false; _=dialog.drain(reason:"lifecycle"); _=toast.drain(reason:"lifecycle") } }
   private func finish(_ kind: OverlayLaneV2.Kind, _ instanceId: String, reason: String, result: [String: Any]? = nil, code: String? = nil) {
     // Expire queued toasts before promoting a pending request.
     tick()
@@ -130,10 +152,10 @@ final class OverlayCoordinatorV2 {
     for effect in effects {
       switch effect {
       case .present(let request):
-        guard lane(kind).active?.instanceId == request.instanceId, !backgrounded, let owner = scene, owner.activationState == .foregroundActive, let d = descriptors[request.instanceId] else {
+        guard lane(kind).active?.instanceId == request.instanceId, !backgrounded, ownerActive, let d = descriptors[request.instanceId] else {
           apply(kind, lane(kind).finish(request.instanceId, reason: "hostLost", code: "ERR_HOST_UNAVAILABLE")); continue
         }
-        present(kind, request, d, owner)
+        present(kind, request, d)
       case .remove:
         if kind == .dialog { removeDialog() } else { removeToast() }
       case .event(let request, let event):
@@ -142,13 +164,13 @@ final class OverlayCoordinatorV2 {
       }
     }
   }
-  private func present(_ kind: OverlayLaneV2.Kind, _ request: OverlayLaneV2.Request, _ d: OverlayDescriptorV2, _ owner: UIWindowScene) {
+  private func present(_ kind: OverlayLaneV2.Kind, _ request: OverlayLaneV2.Request, _ d: OverlayDescriptorV2) {
     let epoch: Int
     if kind == .dialog { dialogEpoch += 1; epoch=dialogEpoch } else { toastEpoch += 1; epoch=toastEpoch }
     if kind == .dialog {
-      priorKey = owner.windows.first(where: { $0.isKeyWindow })
+      priorKey = ownerWindows.first(where: { $0.isKeyWindow }) ?? legacyHost
       priorResponder = priorKey.flatMap { findResponder($0) }
-      let window = UIWindow(windowScene: owner)
+      let window = scene.map { UIWindow(windowScene:$0) } ?? UIWindow(frame: legacyHost?.bounds ?? .zero)
       window.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.alert.rawValue + 2)
       let controller = CustomDialogV2(d)
       controller.onFinish = { [weak self] reason, result in
@@ -160,7 +182,7 @@ final class OverlayCoordinatorV2 {
       dialogWindow = window
       window.makeKeyAndVisible()
     } else {
-      let window = PassthroughToastWindow(windowScene: owner)
+      let window = scene.map { PassthroughToastWindow(windowScene:$0) } ?? PassthroughToastWindow(frame:legacyHost?.bounds ?? .zero)
       let controller=CustomToastV2(d)
       controller.onDismiss = { [weak self] reason in
         guard let self=self,self.matches(.toast,request.instanceId,epoch) else{return}
@@ -177,10 +199,10 @@ final class OverlayCoordinatorV2 {
     // Watchdog covers lost animation/attachment completions, not toast lifetime.
     armWatchdog(kind,request.instanceId,epoch)
     // Entrance completion is the shown/resumed boundary.
-    DispatchQueue.main.async { [weak self, weak owner] in
-      guard let self = self, let owner=owner, self.matches(kind,request.instanceId,epoch) else { return }
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self, self.matches(kind,request.instanceId,epoch) else { return }
       let window: UIWindow? = kind == .dialog ? self.dialogWindow : self.toastWindow
-      guard let host = window, !host.isHidden, host.windowScene === owner else {
+      guard let host = window, !host.isHidden, self.ownerActive, host.windowScene === self.scene else {
         self.finish(kind, request.instanceId, reason: "hostLost", code: "ERR_HOST_UNAVAILABLE"); return
       }
       if let renderer = host.rootViewController as? CustomDialogV2 {
@@ -209,7 +231,7 @@ final class OverlayCoordinatorV2 {
     DispatchQueue.main.asyncAfter(deadline:.now()+5,execute:work)
   }
   private func suspend(){
-    guard !disposed,!backgrounded,scene != nil else{return}
+    guard !disposed,!backgrounded,(scene != nil || legacyHost != nil) else{return}
     backgrounded=true
     if let active=dialog.active,active.resumeOnBackground,active.shown,
        let renderer=dialogWindow?.rootViewController as? CustomDialogV2,let d=descriptors[active.instanceId] {
@@ -225,7 +247,8 @@ final class OverlayCoordinatorV2 {
     apply(.toast,ts);apply(.dialog,ds);schedule()
   }
   private func resume(){
-    guard !disposed,backgrounded,let owner=scene,owner.activationState == .foregroundActive else{return}
+    guard !disposed,backgrounded else{return}
+    guard ownerActive else{drain(reason:"hostLost");return}
     backgrounded=false
     let time=now
     apply(.dialog,dialog.resume(now:time));apply(.toast,toast.resume(now:time));schedule()
@@ -242,8 +265,8 @@ final class OverlayCoordinatorV2 {
     let wasKey = window.isKeyWindow
     window.endEditing(true); window.isHidden = true; window.rootViewController = nil; dialogWindow = nil
     if wasKey, let prior = priorKey, !prior.isHidden, prior.windowScene === scene,
-       scene?.activationState == .foregroundActive,
-       scene?.windows.contains(where: { $0.isKeyWindow && $0 !== prior && $0 !== window }) != true {
+       ownerActive,
+       !ownerWindows.contains(where: { $0.isKeyWindow && $0 !== prior && $0 !== window }) {
       prior.makeKey()
       if let responder = priorResponder, responder.window === prior { _ = responder.becomeFirstResponder() }
     }
@@ -254,7 +277,7 @@ final class OverlayCoordinatorV2 {
     timer?.cancel(); timer = nil;timerEpoch += 1
     let ds=dialog.drain(reason:reason),ts=toast.drain(reason:reason)
     apply(.toast,ts);apply(.dialog,ds)
-    removeToast();removeDialog();descriptors.removeAll(); scene = nil;backgrounded=false
+    removeToast();removeDialog();descriptors.removeAll(); scene = nil;legacyHost=nil;backgrounded=false
   }
   func dispose() {
     disposed = true; drain(reason: "lifecycle")

@@ -1,26 +1,33 @@
-import React, {useState} from "react";
-import {Button,SafeAreaView,ScrollView,Text,View} from "react-native";
+import React,{useState} from "react";
+import {Pressable,SafeAreaView,ScrollView,Text,View} from "react-native";
 import {Toaster} from "burnt/web";
-import * as Burnt from "burnt";
 import ThemeLab from "./ThemeLab";
 import LegacyExamples from "./LegacyExamples";
 import OverlayExamples from "./OverlayExamples";
-
-type Page = "home" | "theme" | "legacy" | "overlay";
+import {NativeStatus,palette,ui} from "./LabUI";
+type Page="home"|"theme"|"legacy"|"overlay";
+const destinations:Array<{page:Page;number:string;title:string;subtitle:string}>=[
+  {page:"theme",number:"01",title:"Theme Lab",subtitle:"Customize dialogs and toasts, preview and inspect errors."},
+  {page:"overlay",number:"02",title:"Overlay & lifecycle",subtitle:"Modal layers, keyboard, queue, resume and event tracking."},
+  {page:"legacy",number:"03",title:"Legacy API",subtitle:"Original alerts, toasts, confirm, prompt and modal regression."},
+];
 export default function App(){
   const [page,setPage]=useState<Page>("home");
-  const [caps,setCaps]=useState(()=>Burnt.getCapabilities());
   const back=()=>setPage("home");
   return <><View style={{flex:1}}>
-    {page==="theme"?<ThemeLab onExit={back}/>:page==="legacy"?<LegacyExamples onExit={back}/>:page==="overlay"?<OverlayExamples onExit={back}/>:<SafeAreaView style={{flex:1}}><ScrollView contentContainerStyle={{padding:20}}>
-      <Text style={{fontSize:28,fontWeight:"bold",marginBottom:12}}>Burnt Examples</Text>
-      <Text>Local Burnt source · existing project dependencies</Text>
-      <Button title="Open Theme Lab" onPress={()=>setPage("theme")}/>
-      <Button title="Overlay / lifecycle / queue examples" onPress={()=>setPage("overlay")}/>
-      <Button title="Legacy API examples" onPress={()=>setPage("legacy")}/>
-      <Button title="Refresh native capabilities" onPress={()=>setCaps(Burnt.getCapabilities())}/>
-      <Text selectable>{JSON.stringify(caps,null,2)}</Text>
-      <Text>Custom examples require native v2 capabilities. Rebuild native code when it changes. Web retains legacy paths.</Text>
+    {page==="theme"?<ThemeLab onExit={back}/>:page==="legacy"?<LegacyExamples onExit={back}/>:page==="overlay"?<OverlayExamples onExit={back}/>:<SafeAreaView style={ui.screen}><ScrollView contentContainerStyle={ui.content}>
+      <View style={{backgroundColor:"#172554",padding:20,borderRadius:20,marginBottom:16}}>
+        <Text style={{fontSize:12,color:"#BFDBFE",fontWeight:"700",letterSpacing:2}}>DEVELOPER PLAYGROUND</Text>
+        <Text style={{fontSize:30,fontWeight:"800",color:"#FFFFFF",marginTop:8}}>Burnt</Text>
+        <Text style={{color:"#DBEAFE",marginTop:6}}>Native overlays · local source · QA lab</Text>
+      </View>
+      <NativeStatus/>
+      <Text style={[ui.heading,{marginBottom:12}]}>Test suites</Text>
+      {destinations.map(item=><Pressable accessibilityRole="button" key={item.page} onPress={()=>setPage(item.page)} style={({pressed})=>[ui.card,{flexDirection:"row",alignItems:"center"},pressed&&{opacity:0.7}]}>
+        <View style={{backgroundColor:"#DBEAFE",borderRadius:12,padding:12,marginRight:12}}><Text style={{fontSize:16,fontWeight:"800",color:palette.primary}}>{item.number}</Text></View>
+        <View style={{flex:1}}><Text style={{fontSize:17,fontWeight:"700",color:palette.ink}}>{item.title}</Text><Text style={ui.detail}>{item.subtitle}</Text></View>
+        <Text style={{fontSize:24,color:palette.muted}}>›</Text>
+      </Pressable>)}
     </ScrollView></SafeAreaView>}
   </View><Toaster theme="light"/></>;
 }
