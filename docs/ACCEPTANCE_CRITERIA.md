@@ -35,3 +35,15 @@ All unchecked; implementation not started. Each check requires linked evidence w
 
 ## Evidence format
 Case ID | part | commit | host and OS | debug/release | command or steps | expected | observed | status | evidence link. Manual tests record device and result, not a generic checkmark. All P0 cases must pass; explicit approved scope decisions for optional features; no waived undisclosed regressions.
+
+## Part 01 evidence (candidate branch, 2026-12-01)
+| Case | Status | Evidence |
+|---|---|---|
+| P01 source audit | PASS | Actual baseline 0c20e6dd59fb6d0fd2c412e1988aecbec31df7bf reviewed: adapters, Gradle, podspec, module config, example and CI. |
+| P01 lazy native compatibility | NOT RUN | Tests authored in src/__tests__/nativeModule.test.ts; install unavailable. |
+| P01 Expo debug/release | NOT RUN | Fixture and preparation script authored; lockfile, install, autolinking and native build pending. |
+| P01 bare debug/release | BLOCKED | Independent fixture not yet created; cannot substitute Expo prebuild. |
+| P01 Android modal/IME | NOT RUN | Fixture-only window probe; physical/emulator visual checks pending. |
+| P01 legacy/web | NOT RUN | No rendering intentionally changed; test results required. |
+
+G1 remains BLOCKED. No acceptance checkbox is marked complete based on source inspection alone.

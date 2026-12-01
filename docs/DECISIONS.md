@@ -21,3 +21,8 @@ Status meanings: accepted = agreed planning direction, proposed = requires valid
 | ADR-015 | proposed | Loading state + role/appearance separation | Decide async update/settlement contract before implementation |
 
 For each new decision record date, context, alternatives, tradeoffs, chosen behavior, validation evidence and affected contracts. Changing an accepted public contract requires compatibility analysis and explicit review.
+
+## Part 01 candidate decisions (2026-12-01)
+- ADR-016 (proposed): Pin SDK 55.0.32/RN 0.83.10/Core 55.0.27 based on SDK 55 upstream metadata, rather than silently upgrade to a newer RN line. Validation: pending registry resolution and native builds.
+- ADR-011 implementation slice: resolve Burnt only on invocation, preserve receiver, guard missing methods, report ERR_NATIVE_UNAVAILABLE / ERR_UNSUPPORTED_CAPABILITY. Async dialog methods reject, legacy void methods report errors on invocation; Android ToastAndroid remains independent. No public getCapabilities/schema yet (Part 02).
+- ADR-006 remains proposed: isolated fixture-only Activity Dialog with NOT_FOCUSABLE/NOT_TOUCH_MODAL. No universal ordering claim; compare explicit host attachment or PopupWindow if modal or IME fails.

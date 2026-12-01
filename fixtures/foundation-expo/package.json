@@ -1,0 +1,22 @@
+{
+  "name": "burnt-foundation-expo",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "burnt": "file:./burnt-local.tgz",
+    "expo": "55.0.32",
+    "expo-modules-core": "55.0.27",
+    "expo-build-properties": "55.0.18",
+    "react": "19.2.0",
+    "react-native": "0.83.10"
+  },
+  "devDependencies": {
+    "@babel/core": "7.29.0"
+  }
+}

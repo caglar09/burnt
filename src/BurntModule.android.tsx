@@ -1,9 +1,8 @@
 import { AlertOptions, ToastOptions } from "./types";
 import { ToastAndroid } from "react-native";
-import { requireNativeModule } from "expo-modules-core";
+import { callNative } from "./nativeModule";
 import type { DialogOptions, DialogResult } from "./dialog.types";
 
-const NativeDialogs = requireNativeModule("Burnt");
 
 export default {
   alertAsync({ message, title, preset, duration }: AlertOptions) {
@@ -23,11 +22,11 @@ export default {
       50
     );
   },
-  dialogAsync(options: DialogOptions): Promise<DialogResult> {
-    return NativeDialogs.dialogAsync(options);
+  async dialogAsync(options: DialogOptions): Promise<DialogResult> {
+    return callNative<Promise<DialogResult>>("dialogAsync", options);
   },
-  dismissAllDialogsAsync(): Promise<void> {
-    return NativeDialogs.dismissAllDialogsAsync();
+  async dismissAllDialogsAsync(): Promise<void> {
+    return callNative<Promise<void>>("dismissAllDialogsAsync");
   },
   dismissAllAlertsAsync() {},
 };

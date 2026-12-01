@@ -1,14 +1,14 @@
 const isDev = typeof __DEV__ !== "undefined" ? __DEV__ : true;
 
 export default {
-  toast() {
+  toastAsync() {
     if (isDev) {
       console.log(
         "[burnt] Burnt.alert() is not implemented on this platform. Just making sure you know."
       );
     }
   },
-  alert() {
+  alertAsync() {
     if (isDev) {
       console.log(
         "[burnt] Burnt.alert() is not implemented on this platform. Just making sure you know."
@@ -19,7 +19,7 @@ export default {
     return Promise.resolve({ status: "dismissed", reason: "lifecycle" });
   },
   dismissAllDialogsAsync(): Promise<void> { return Promise.resolve(); },
-  dismissAllAlerts() {
+  dismissAllAlertsAsync() {
     if (isDev) {
       console.log(
         "[burnt] Burnt.dismissAllAlerts() is not implemented on this platform. Just making sure you know."

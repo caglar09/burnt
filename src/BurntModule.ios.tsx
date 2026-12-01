@@ -1,8 +1,4 @@
-import { requireNativeModule } from "expo-modules-core";
-
-// It loads the native module object from the JSI or falls back to
-// the bridge module (from NativeModulesProxy) if the remote debugger is on.
-const BurntModule = requireNativeModule("Burnt");
+import { callNative } from "./nativeModule";
 
 import { processColor } from "react-native";
 import { AlertOptions, IconParams, ToastOptions } from "./types";
@@ -13,7 +9,7 @@ const getPlatfomIconProps = (params: IconParams) => {
 };
 export default {
   toastAsync(options: ToastOptions) {
-    BurntModule.toastAsync({
+    callNative<void>("toastAsync", {
       ...options,
       icon:
         options.preset === "custom"
@@ -22,7 +18,7 @@ export default {
     });
   },
   alertAsync(options: AlertOptions) {
-    BurntModule.alertAsync({
+    callNative<void>("alertAsync", {
       ...options,
       icon:
         options.preset === "custom"
@@ -30,13 +26,13 @@ export default {
           : undefined,
     });
   },
-  dialogAsync(options: import("./dialog.types").DialogOptions): Promise<import("./dialog.types").DialogResult> {
-    return BurntModule.dialogAsync(options);
+  async dialogAsync(options: import("./dialog.types").DialogOptions): Promise<import("./dialog.types").DialogResult> {
+    return callNative<Promise<import("./dialog.types").DialogResult>>("dialogAsync", options);
   },
-  dismissAllDialogsAsync(): Promise<void> {
-    return BurntModule.dismissAllDialogsAsync();
+  async dismissAllDialogsAsync(): Promise<void> {
+    return callNative<Promise<void>>("dismissAllDialogsAsync");
   },
   dismissAllAlertsAsync() {
-    BurntModule.dismissAllAlertsAsync();
+    callNative<void>("dismissAllAlertsAsync");
   },
 };
