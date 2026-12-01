@@ -183,7 +183,7 @@ export default function ThemeLab({onExit}:{onExit:()=>void}){
     {tab==="Preview"&&<>
       <Section title="Current configuration" subtitle={settings.scope+" · "+settings.variant+" dialog · "+settings.toastVariant+" toast · "+settings.position}>
         <Button title="Edit theme tokens" secondary onPress={()=>setTab("Theme")}/>
-        <Button title="Diagnostics / "+logs.errorCount+" errors" secondary onPress={()=>setTab("Diagnostics")}/>
+        <Button title={"Diagnostics / "+logs.errorCount+" errors"} secondary onPress={()=>setTab("Diagnostics")}/>
       </Section>
       {panel("Root Activity / scene")}
       <Button title="Open RN Modal" onPress={()=>setModal(true)}/>
