@@ -1,6 +1,6 @@
 # Part 04 — Custom dialog renderer
 
-Status: IMPLEMENTED CANDIDATE / VERIFICATION PENDING. Depends on: 03 (maintainer authorized continuation). Read [master plan](../MASTER_PLAN.md), [architecture](../ARCHITECTURE.md), [API](../API_CONTRACT.md), [theme](../THEME_CONTRACT.md), [lifecycle](../OVERLAY_LIFECYCLE.md), [acceptance](../ACCEPTANCE_CRITERIA.md) and [state](../PROJECT_STATE.md).
+Status: IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED. Depends on: 03 (maintainer authorized continuation). Read [master plan](../MASTER_PLAN.md), [architecture](../ARCHITECTURE.md), [API](../API_CONTRACT.md), [theme](../THEME_CONTRACT.md), [lifecycle](../OVERLAY_LIFECYCLE.md), [acceptance](../ACCEPTANCE_CRITERIA.md) and [state](../PROJECT_STATE.md).
 
 ## Work
 Implement standard/watermark/leading, optional title, scroll content and reachable footer, separators, custom resources/fonts, role vs appearance and button wrap; text/textarea, localization, validation, loading/disabled, keyboard/IME, test identifiers/accessibility. Use shared schema and coordinator. Native dismissal completes before result. Preserve existing dialog defaults and wrappers.
@@ -22,3 +22,5 @@ All generic dialog token groups supported on both platforms.
 Record commit, changed files, exact commands, platform/version/device, observed results, evidence links, known limitations and next task. Mark unavailable tests NOT RUN/BLOCKED. Follow [agent instructions](../../AGENTS.md).
 
 Candidate source: CustomDialogV2 and OverlayStyleV2 on both platforms, DialogValidationV2, coordinator and public native bridge, generic fixture, tests/renderers. See PART_04_VERIFICATION.md for checks and limitations; not a completed device gate.
+
+Observed Part04 SHA e38bd2f: Swift/Kotlin admission, Android SDK host compile, standalone TS and existing non-frozen JS contract job PASS; iOS SDK job queued at inspection. Native app runtime/modern Foundation/device checks open. See acceptance evidence.

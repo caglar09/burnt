@@ -26,3 +26,6 @@ On both platforms test legacy toast/alert/dismiss, confirm cancellation, prompt 
 
 ## Part 03 internal coordinator probe
 The fixture includes V2 coordinator controls in root/Modal/nested Modal panels, layer and position toggles, persistent same-ID replacement, update, queue stress and event history. See ../../docs/PART_03_VERIFICATION.md for actual manual checks. Native public custom capability flags are intentionally false; these fixed placeholder hosts are for feasibility only.
+
+## Parts 04/05 public custom renderer controls
+Use custom V2 dialog/prompt and custom banner/persistent pill/update/dismiss controls in root/Modal/nested Modal panels. Public capability flags in the candidate binary identify implemented methods, not verified host coverage. See ../../docs/PART_04_VERIFICATION.md and ../../docs/PART_05_VERIFICATION.md. Keep probe history free of prompt results when capturing evidence.

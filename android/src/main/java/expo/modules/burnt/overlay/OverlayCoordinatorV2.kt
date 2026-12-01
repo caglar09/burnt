@@ -31,8 +31,8 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
   private var application: Application? = null
   private var dialogWindow: Dialog? = null
   private var toastWindow: Dialog? = null
-  private var decorBanner: TextView? = null
-  private var bannerText: TextView? = null
+  private var decorBanner: View? = null
+  private var bannerText: CustomToastV2? = null
   private var disposed = false
   private val deadline = Runnable { tick(); schedule() }
   private val now get() = SystemClock.elapsedRealtime() / 1000.0
@@ -48,6 +48,7 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
     val d = try { OverlayDescriptorV2.decode(json) } catch (_: Exception) { return "ERR_INVALID_OPTIONS" }
     if(expected!=null&&d.kind!=expected)return "ERR_INVALID_OPTIONS"
     if(d.kind==OverlayDescriptorV2.Kind.dialog&&!DialogValidationV2.valid(d))return "ERR_INVALID_OPTIONS"
+    if(d.kind==OverlayDescriptorV2.Kind.toast&&!ToastValidationV2.valid(d))return "ERR_INVALID_OPTIONS"
     if (owner.get()?.let { it !== host } == true) return "ERR_HOST_UNAVAILABLE"
     if (descriptors.containsKey(d.instanceId)) return "ERR_INVALID_OPTIONS"
     if (d.options.optString("lifecycle","dismiss") != "dismiss") return "ERR_UNSUPPORTED_CAPABILITY"
@@ -67,21 +68,23 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
   fun dismissAll(kind: OverlayLaneV2.Kind) { apply(kind,lane(kind).drain("programmatic")); schedule() }
   fun updateToast(id: String, instanceId: String?, json: String): String? {
     if(json.toByteArray(Charsets.UTF_8).size > 262144) return "ERR_INVALID_OPTIONS"
-    val patch = try { JSONObject(json) } catch (_: Exception) { return "ERR_INVALID_OPTIONS" }
-    if(patch.length()==0 || patch.keys().asSequence().any { it !in setOf("title","message","duration") }) return "ERR_INVALID_OPTIONS"
-    if(patch.has("title") && (patch.opt("title") as? String)?.let { it.isNotBlank() && it.length<=2048 } != true) return "ERR_INVALID_OPTIONS"
-    if(patch.has("message") && (patch.opt("message") as? String)?.let { it.length<=16384 } != true) return "ERR_INVALID_OPTIONS"
-    if(patch.has("duration") && duration(patch)==null) return "ERR_INVALID_OPTIONS"
+    val patch = try {
+      val tokener=org.json.JSONTokener(json)
+      val value=tokener.nextValue() as? JSONObject ?: return "ERR_INVALID_OPTIONS"
+      if(tokener.nextClean()!='\u0000')return "ERR_INVALID_OPTIONS"
+      value
+    } catch (_: Exception) { return "ERR_INVALID_OPTIONS" }
+    if(!ToastValidationV2.validPatch(patch))return "ERR_INVALID_OPTIONS"
     tick()
     val request=toast.updateDuration(id,instanceId,duration(patch),now) ?: run { schedule(); return "ERR_HOST_UNAVAILABLE" }
     val old=descriptors[request.instanceId] ?: run { schedule(); return "ERR_HOST_UNAVAILABLE" }
     val options=JSONObject(old.options.toString())
     patch.keys().forEach { options.put(it,patch.get(it)) }
-    descriptors[request.instanceId]=old.copy(options=options)
-    if(toast.active?.instanceId==request.instanceId) bannerText?.text=text(options)
+    val updated=old.copy(options=options)
+    descriptors[request.instanceId]=updated
+    if(toast.active?.instanceId==request.instanceId)bannerText?.update(updated,request.shown&&patch.has("haptic"))
     tick(); schedule(); return null
   }
-  private fun text(options: JSONObject) = listOfNotNull(options.opt("title") as? String ?: "Toast probe",options.opt("message") as? String).joinToString("\n")
   private fun tick() { apply(OverlayLaneV2.Kind.toast,toast.tick(now)) }
   private fun schedule() {
     handler.removeCallbacks(deadline); idle()
@@ -104,7 +107,8 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
             showDialog(host,effect.request,d)
             refreshToastLayer()
           } else showToast(host,effect.request,d)
-          val attached = if(kind==OverlayLaneV2.Kind.dialog) dialogWindow?.window?.decorView else bannerText
+          if(kind==OverlayLaneV2.Kind.toast)continue // toast attachment/animation is handled by showToast, including rehosts
+          val attached = dialogWindow?.window?.decorView
           if(attached==null || !attached.post {
             if(lane(kind).active?.instanceId==effect.request.instanceId) {
               val current=if(kind==OverlayLaneV2.Kind.dialog) dialogWindow?.window?.decorView else bannerText
@@ -134,38 +138,46 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
     renderer.show()
   }
   private fun below(d: OverlayDescriptorV2) = d.theme.optJSONObject("overlay")?.optString("toastLayer")=="belowDialog"
-  private fun showToast(host: Activity,request: OverlayLaneV2.Request,d: OverlayDescriptorV2) {
-    val tap=d.theme.optJSONObject("interaction")?.optBoolean("tapToDismiss",true) ?: true
-    val bottom=d.theme.optJSONObject("layout")?.optString("position")=="bottom"
-    val label=TextView(host).apply {
-      text=this@OverlayCoordinatorV2.text(d.options); setTextColor(Color.WHITE); setBackgroundColor(Color.DKGRAY)
-      setPadding(dp(host,16),dp(host,12),dp(host,16),dp(host,12)); gravity=Gravity.CENTER; maxLines=3
-      maxWidth=minOf(dp(host,360),host.resources.displayMetrics.widthPixels-dp(host,24)).coerceAtLeast(1)
-      if(tap) setOnClickListener { finish(OverlayLaneV2.Kind.toast,request.instanceId,"tap") }
-    }
-    bannerText=label
-    val insets=if(android.os.Build.VERSION.SDK_INT>=23) host.window.decorView.rootWindowInsets else null
-    val offset=dp(host,12)+(if(bottom) insets?.systemWindowInsetBottom else insets?.systemWindowInsetTop).let { it?:0 }
-    val gravity=(if(bottom) Gravity.BOTTOM else Gravity.TOP) or Gravity.CENTER_HORIZONTAL
-    if(below(d) && dialogWindow!=null) {
-      // Public fallback: below Burnt dialog via Activity decor, not above RN Modal.
-      val decor=host.window.decorView as? FrameLayout ?: throw IllegalStateException("No decor host")
-      decorBanner=label
-      decor.addView(label,FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,FrameLayout.LayoutParams.WRAP_CONTENT,gravity).apply {
-        if(bottom) bottomMargin=offset else topMargin=offset
+  private fun showToast(host:Activity,request:OverlayLaneV2.Request,d:OverlayDescriptorV2) {
+    val banner=CustomToastV2(host,d){reason->finish(OverlayLaneV2.Kind.toast,request.instanceId,reason)}
+    bannerText=banner
+    val insets=if(android.os.Build.VERSION.SDK_INT>=23)host.window.decorView.rootWindowInsets else null
+    val offset=banner.safeOffset+(if(banner.bottom)insets?.systemWindowInsetBottom else insets?.systemWindowInsetTop).let{it?:0}
+    val available=(host.window.decorView.width.takeIf{it>0}?:host.resources.displayMetrics.widthPixels)-dp(host,16)
+    val width=banner.width(available.coerceAtLeast(1))
+    val gravity=(if(banner.bottom)Gravity.BOTTOM else Gravity.TOP) or Gravity.CENTER_HORIZONTAL
+    if(below(d)&&dialogWindow!=null){
+      // Public fallback may be occluded by unrelated RN Modal windows.
+      val decor=host.window.decorView as? FrameLayout?:throw IllegalStateException("No decor host")
+      decorBanner=banner
+      decor.addView(banner,FrameLayout.LayoutParams(width,FrameLayout.LayoutParams.WRAP_CONTENT,gravity).apply{
+        if(banner.bottom)bottomMargin=offset else topMargin=offset
       })
-    } else {
+    }else{
       val window=Dialog(host)
       toastWindow=window
-      window.setContentView(label); window.setCancelable(false); window.setCanceledOnTouchOutside(false)
+      window.setContentView(banner);window.setCancelable(false);window.setCanceledOnTouchOutside(false)
       val w=requireNotNull(window.window)
       w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
       w.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
-      if(!tap) w.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+      if(!banner.interactive)w.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
       w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-      w.setGravity(gravity); w.attributes=w.attributes.apply { y=offset }
-      window.setOnDismissListener { finish(OverlayLaneV2.Kind.toast,request.instanceId,"hostLost") }
-      window.show(); w.setLayout(WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT)
+      w.setGravity(gravity);w.attributes=w.attributes.apply{y=offset}
+      window.setOnDismissListener{finish(OverlayLaneV2.Kind.toast,request.instanceId,"hostLost")}
+      window.show();w.setLayout(width,WindowManager.LayoutParams.WRAP_CONTENT)
+    }
+    // A rehost preserves instance, timer, and the single shown/haptic boundary.
+    if(!request.shown){
+      if(!banner.post{
+        if(toast.active?.instanceId==request.instanceId&&bannerText===banner){
+          if(!banner.isAttachedToWindow)finish(OverlayLaneV2.Kind.toast,request.instanceId,"hostLost","ERR_HOST_UNAVAILABLE")
+          else banner.animateIn{
+            if(toast.active?.instanceId==request.instanceId&&bannerText===banner&&toast.active?.shown==false){
+              banner.haptic();shown(OverlayLaneV2.Kind.toast,request.instanceId)
+            }
+          }
+        }
+      })throw IllegalStateException("Unable to attach toast")
     }
   }
   private fun refreshToastLayer() {
@@ -183,6 +195,7 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
     w?.setOnCancelListener(null); w?.setOnDismissListener(null); w?.dismiss()
   }
   private fun removeToast() {
+    bannerText?.animate()?.cancel()
     val w=toastWindow; toastWindow=null
     w?.setOnDismissListener(null); w?.dismiss()
     decorBanner?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }

@@ -110,3 +110,29 @@ No renderer capability flag or acceptance gate marked PASS from source alone.
 | P04 renderer source | CANDIDATE IMPLEMENTED | Swift/Kotlin CustomDialogV2, OverlayStyleV2, public native API |
 | P04 admission/SDK/app build | PENDING | Renderer and coordinator CI, actual results required |
 | P04 device dialog token/input/RTL/accessibility | NOT RUN | PART_04_VERIFICATION.md |
+
+### Observed renderer CI
+| Case | Status | Evidence |
+|---|---|---|
+| P04 Swift/Kotlin dialog admission | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46700673946), SHA e38bd2f |
+| P04 Android SDK host and lane | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46700674205), excludes Expo bridge |
+| P04 JS build/test (non-frozen) | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46700673948) |
+| P04 iOS SDK | QUEUED | [job](https://github.com/caglar09/burnt/actions/runs/46700674205/job/142832988170) at inspection |
+| P05 Swift/Kotlin toast admission | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46701282067), SHA b57968d |
+| P05 Android SDK host | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46701282488/job/142835184323), SHA b57968d; no app runtime |
+| P05 iOS SDK | QUEUED | [job](https://github.com/caglar09/burnt/actions/runs/46701282488/job/142835183560) at inspection |
+| P05 additional JS wrapper/patch tests | PENDING | new tests require actual run |
+| P04/05 modern app builds/device visuals | BLOCKED / NOT RUN | Earlier modern Android/lockfile failures; manual matrix outstanding |
+
+No gate passes inferred from standalone tests. Candidate renderer capabilities describe implemented methods, not validated device support.
+
+### Latest observed checks (source SHA 09526ac)
+| Case | Status | Evidence |
+|---|---|---|
+| P04 legacy Android native smoke | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46700673773/job/142832986470), e38bd2f PR; not modern/device evidence |
+| P05 Swift/Kotlin renderer admission | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46701765151) |
+| P05 Swift/Kotlin lanes and Android SDK compile | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46701765253) |
+| P05 JS package build + 29 tests/5 suites | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46701811977/job/142837106787), existing non-frozen workflow, PR merge SHA a659d97 |
+| P04/P05 iOS renderer SDK and native smoke | QUEUED | no PASS at inspection |
+| P05 native Android smoke | IN PROGRESS | [run](https://github.com/caglar09/burnt/actions/runs/46701811992) |
+| Modern Foundation | BLOCKED | [job](https://github.com/caglar09/burnt/actions/runs/46700673955/job/142832987144): frozen lockfile update required |

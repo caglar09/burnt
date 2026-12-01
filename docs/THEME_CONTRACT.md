@@ -64,3 +64,5 @@ Golden normalized payloads shared between JS and native fixtures; merge preceden
 - Built-in custom defaults are fixed generic light dialog and dark banner snapshots in src/v2/theme.ts, distinct from legacy visuals. Named action appearance map max 32 keys; built-in default/cancel/destructive/warning always available after merge. Exact token names/bounds in src/v2/theme.types.ts and theme.schema.ts. Golden shared payloads in src/v2/__fixtures__. No consuming-app assets or themes.
 
 Part 04: shared native style helpers parse alpha-last colors, pt/dp widths, padding, system/bundled fonts and assets, reduced-motion entrance animation. Native dialog renderer uses these groups; whole-card scroll fallback for constrained height, Android API <26 uses system font. See PART_04_VERIFICATION.md for unverified and partial tokens/behaviors.
+
+Part 05: native banner/pill style groups consumed. Pill fully rounds based on measured height; banner uses surface radius. maxLines caps title/message separately; Android shadow approximated by elevation with platform color support, not exact offset/opacity parity. See PART_05_VERIFICATION.md for native limitations and visual tests.

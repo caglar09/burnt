@@ -212,7 +212,7 @@ public class BurntModule: Module {
   private func probeCoordinator() -> OverlayCoordinatorV2 {
     if let existing = coordinatorV2 { return existing }
     let new = OverlayCoordinatorV2 { [weak self] kind, event in
-      if kind == "dialog" { self?.sendEvent("onDialogEvent", event) }
+      self?.sendEvent(kind == "dialog" ? "onDialogEvent" : "onToastEvent",event)
       // Probe history never includes prompt values.
       var meta = event; meta.removeValue(forKey: "result")
       self?.sendEvent("onCoordinatorProbeEvent", meta.merging(["kind": kind]) { _, next in next })
@@ -223,7 +223,7 @@ public class BurntModule: Module {
 
   public func definition() -> ModuleDefinition {
     Name("Burnt")
-    Events("onCoordinatorProbeEvent", "onDialogEvent")
+    Events("onCoordinatorProbeEvent", "onDialogEvent", "onToastEvent")
 
     // Internal integration-fixture bridge; not public v2 rendering API.
     AsyncFunction("coordinatorProbeShow") { (json: String, promise: Promise) in
@@ -267,12 +267,26 @@ public class BurntModule: Module {
       self.coordinatorV2?.dismissAll(.dialog)
     }.runOnQueue(.main)
 
-    // Candidate custom dialog implementation. Toast remains disabled until Part 05.
+    AsyncFunction("showToastV2") { (json:String,promise:Promise) in
+      if let code=self.probeCoordinator().show(json,expected:.toast){promise.reject(code,"Toast request rejected.")}
+      else{promise.resolve(nil)}
+    }.runOnQueue(.main)
+    AsyncFunction("dismissToastV2") { (id:String,instanceId:String?,promise:Promise) in
+      self.coordinatorV2?.dismiss(.toast,id:id,instanceId:instanceId);promise.resolve(nil)
+    }.runOnQueue(.main)
+    AsyncFunction("dismissAllToastsV2") { () -> Void in self.coordinatorV2?.dismissAll(.toast) }.runOnQueue(.main)
+    AsyncFunction("updateToastV2") { (id:String,instanceId:String?,json:String,promise:Promise) in
+      guard let coordinator=self.coordinatorV2 else{promise.reject("ERR_HOST_UNAVAILABLE","Toast unavailable.");return}
+      if let code=coordinator.updateToast(id:id,instanceId:instanceId,json:json){promise.reject(code,"Toast update rejected.")}
+      else{promise.resolve(nil)}
+    }.runOnQueue(.main)
+
+    // Candidate native custom renderers; resume remains unsupported.
     Function("getCapabilities") { () -> [String: Any] in
       return [
         "apiVersion": 2, "schemaVersion": 2,
         "dialogTheming": true, "dialogHandles": true, "dialogEvents": true,
-        "toastBanner": false, "toastEvents": false, "lifecycleResume": false
+        "toastBanner": true, "toastEvents": true, "lifecycleResume": false
       ]
     }
     

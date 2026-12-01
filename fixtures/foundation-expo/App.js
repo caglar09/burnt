@@ -15,6 +15,7 @@ export default function App() {
   const [position,setPosition] = useState('top');
   const [events,setEvents] = useState([]);
   const serial = useRef(0);
+  const toastHandle=useRef(null);
   useEffect(() => {
     if (!coordinator?.coordinatorProbeShow) return;
     // Older Expo event emitter shape may differ; report rather than claim compatibility.
@@ -42,6 +43,11 @@ export default function App() {
     <Text>{label} | taps: {taps} | IME focus: {String(focused)}</Text>
     <TextInput placeholder="Focus before showing banner" onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={{borderWidth:1,padding:10}} />
     <Button title="Outside banner tap" onPress={() => setTaps(n => n + 1)} />
+    <Button title="Custom banner" onPress={()=>run(async()=>{const handle=Burnt.showToast({title:'Native banner',message:'Long message '.repeat(14),theme:{layout:{position,variant:'banner'},overlay:{toastLayer:layer},surface:{backgroundColor:'#1E3A8A'},interaction:{tapToDismiss:true,swipeToDismiss:true}},duration:8});await handle.shown;return {id:handle.id,instanceId:handle.instanceId};})} />
+    <Button title="Custom persistent pill" onPress={()=>run(async()=>{toastHandle.current=Burnt.showToast({id:'public-persistent',title:'Persistent pill',layout:'pill',duration:0,theme:{layout:{position},overlay:{toastLayer:layer}},haptic:'success'});await toastHandle.current.shown;return 'shown';})} />
+    <Button title="Update public toast" onPress={()=>run(()=>toastHandle.current?.update({title:'Updated',message:'New message',duration:5,icon:{type:'none'},haptic:'warning',testID:'updated-toast'}))} />
+    <Button title="Dismiss public toast" onPress={()=>run(()=>toastHandle.current?.dismiss())} />
+    <Button title="Dismiss all public toasts" onPress={()=>run(()=>Burnt.dismissAllToasts())} />
     <Button title="Legacy toast" onPress={() => run(() => Burnt.toast({title:'Legacy toast'}))} />
     <Button title="Legacy alert" onPress={() => run(() => Burnt.alert({title:'Legacy alert'}))} />
     <Button title="Dismiss legacy alerts" onPress={() => run(() => Burnt.dismissAllAlerts())} />

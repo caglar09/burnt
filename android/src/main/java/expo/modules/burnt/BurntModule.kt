@@ -21,7 +21,7 @@ class BurntModule : Module() {
     coordinatorV2?.let { return it }
     val next = OverlayCoordinatorV2 { kind, event ->
       if(!probeDestroyed) {
-        if(kind=="dialog")sendEvent("onDialogEvent",toBundle(event))
+        sendEvent(if(kind=="dialog")"onDialogEvent" else "onToastEvent",toBundle(event))
         sendEvent("onCoordinatorProbeEvent",toBundle((event - "result") + ("kind" to kind)))
       }
     }
@@ -50,7 +50,7 @@ class BurntModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("Burnt")
-    Events("onCoordinatorProbeEvent","onDialogEvent")
+    Events("onCoordinatorProbeEvent","onDialogEvent","onToastEvent")
 
     // Internal integration-fixture bridge; public v2 capability flags stay false.
     AsyncFunction("coordinatorProbeShow") { json: String, promise: Promise ->
@@ -93,12 +93,25 @@ class BurntModule : Module() {
       main.post { coordinator.dismissAll();coordinatorV2?.dismissAll(OverlayLaneV2.Kind.dialog);settle(promise,null) }
     }
 
-    // Candidate custom dialog renderer; toast enabled in Part 05.
+    AsyncFunction("showToastV2") { json:String,promise:Promise ->
+      main.post { if(probeDestroyed)settle(promise,"ERR_HOST_UNAVAILABLE") else settle(promise,probeCoordinator().show(appContext.currentActivity,json,OverlayDescriptorV2.Kind.toast)) }
+    }
+    AsyncFunction("dismissToastV2") { id:String,instanceId:String?,promise:Promise ->
+      main.post { coordinatorV2?.dismiss(OverlayLaneV2.Kind.toast,id,instanceId);settle(promise,null) }
+    }
+    AsyncFunction("dismissAllToastsV2") { promise:Promise ->
+      main.post { coordinatorV2?.dismissAll(OverlayLaneV2.Kind.toast);settle(promise,null) }
+    }
+    AsyncFunction("updateToastV2") { id:String,instanceId:String?,json:String,promise:Promise ->
+      main.post { val current=coordinatorV2;settle(promise,if(current==null)"ERR_HOST_UNAVAILABLE" else current.updateToast(id,instanceId,json)) }
+    }
+
+    // Candidate native custom renderers; resume remains unsupported.
     Function("getCapabilities") {
       mapOf(
         "apiVersion" to 2, "schemaVersion" to 2,
         "dialogTheming" to true, "dialogHandles" to true, "dialogEvents" to true,
-        "toastBanner" to false, "toastEvents" to false, "lifecycleResume" to false
+        "toastBanner" to true, "toastEvents" to true, "lifecycleResume" to false
       )
     }
 
