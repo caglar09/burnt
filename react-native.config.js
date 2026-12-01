@@ -1,10 +1,9 @@
-const path=require("path");
 module.exports = {
   dependency: {
     platforms: {
-      ios: { podspecPath: path.join(__dirname,"ios/Burnt.podspec") },
+      ios: {},
       android: {
-        sourceDir: path.join(__dirname,"android"),
+        sourceDir: "android",
         packageImportPath: "import expo.modules.burnt.BurntPackage;",
         packageInstance: "new BurntPackage()"
       }
