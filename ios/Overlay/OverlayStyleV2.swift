@@ -48,7 +48,7 @@ enum OverlayStyleV2 {
     return UIFontMetrics.default.scaledFont(for:base,compatibleWith:traits)
   }
   static func alignment(_ style: V2Map) -> NSTextAlignment {
-    switch style["alignment"] as? String { case "center": return .center; case "end": return .right; default: return .natural }
+    switch style["alignment"] as? String { case "center": return .center; case "end": return UIView.userInterfaceLayoutDirection(for:.unspecified) == .rightToLeft ? .left : .right; default: return .natural }
   }
   static func attributed(_ text: String, _ style: V2Map, defaultSize: CGFloat = 16, fallback: UIColor = .label, traits: UITraitCollection? = nil) -> NSAttributedString {
     let f = font(style,defaultSize:defaultSize,traits:traits)

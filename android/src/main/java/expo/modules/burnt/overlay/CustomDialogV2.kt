@@ -68,7 +68,7 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
     if(icon!=null&&(variant=="watermark"||placement=="watermark")){
       val frame=FrameLayout(activity)
       val n=dp(s.number(iconStyle.opt("size"),32.0,1.0,512.0))
-      icon.alpha=icon.alpha.coerceAtMost(.18f);frame.addView(icon,FrameLayout.LayoutParams(n,n,Gravity.CENTER))
+      frame.addView(icon,FrameLayout.LayoutParams(n,n,Gravity.CENTER))
       frame.addView(texts,FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT))
       append(header,frame,0)
     }else if(icon!=null&&(variant=="leading"||placement=="leading")){
@@ -129,7 +129,7 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
     val available=activity.resources.displayMetrics.widthPixels-dp(32.0)
     val width=minOf(s.width(activity,surface.opt("width"),available.coerceAtLeast(1),360.0),s.width(activity,surface.opt("maxWidth"),available.coerceAtLeast(1),440.0))
     val mode=s.text(actionsStyle,"layout")?:"auto"
-    val fits=width/actions.size.coerceAtLeast(1)>=dp(112.0)&&activity.resources.configuration.fontScale<1.5f
+    val fits=(width-card.paddingLeft-card.paddingRight-dp(s.number(actionsStyle.opt("gap"),8.0))*((actions.size-1).coerceAtLeast(0)))/actions.size.coerceAtLeast(1)>=dp(112.0)&&activity.resources.configuration.fontScale<1.5f
     val row=mode!="column"&&fits&&(mode=="row"||actions.size<=2)
     buttons.orientation=if(row)LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
     val appearances=group(actionsStyle,"appearances")
@@ -137,7 +137,7 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
       val appearance=group(appearances,s.text(a,"appearance")?:s.text(a,"role")?:"default")
       val style=s.merge(group(typography,"action"),group(appearance,"text"))
       val button=Button(activity).apply{
-        text=s.text(a,"title")?:"";isAllCaps=false;setSingleLine(false)
+        text=s.text(a,"title")?:"";isAllCaps=false;setSingleLine(!actionsStyle.optBoolean("wrap",true))
         s.applyText(this,style,16.0,Color.WHITE);gravity=Gravity.CENTER
         background=s.shape(activity,appearance,Color.DKGRAY,s.number(actionsStyle.opt("radius"),10.0,max=512.0))
         minHeight=dp(s.number(actionsStyle.opt("minHeight"),48.0,48.0,512.0));identify(this,a)
@@ -168,23 +168,38 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
     append(card,buttons,0)
     scroll.addView(card)
     // Entire card scrolls when height is constrained; footer remains reachable.
-    dialog.setContentView(scroll)
     val back=d.options.optBoolean("dismissOnBack",true);val backdrop=d.options.optBoolean("dismissOnBackdrop",false)
-    dialog.setCancelable(back||backdrop);dialog.setCanceledOnTouchOutside(backdrop)
+    val b=group(d.theme,"backdrop")
+    val color=s.color(b.opt("color"),Color.BLACK)
+    val alpha=(Color.alpha(color)*s.number(b.opt("opacity"),.4,max=1.0)).toInt()
+    val root=FrameLayout(activity)
+    root.setBackgroundColor(Color.argb(alpha,Color.red(color),Color.green(color),Color.blue(color)))
+    root.setOnClickListener{if(backdrop)end("backdrop",null)}
+    root.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    scroll.isClickable=true
+    root.addView(scroll,FrameLayout.LayoutParams(width,ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.CENTER))
+    // Recompute on IME, rotation and available window height. Keep entire footer reachable.
+    root.addOnLayoutChangeListener{_,left,top,right,bottom,_,_,_,_->
+      val availableWidth=(right-left-dp(16.0)).coerceAtLeast(1)
+      val availableHeight=(bottom-top-dp(16.0)).coerceAtLeast(1)
+      val w=minOf(s.width(activity,surface.opt("width"),availableWidth,360.0),s.width(activity,surface.opt("maxWidth"),availableWidth,440.0))
+      val h=s.width(activity,surface.opt("maxHeight"),availableHeight,availableHeight/activity.resources.displayMetrics.density.toDouble())
+      val desired=card.measuredHeight.coerceAtLeast(1)
+      val params=scroll.layoutParams as FrameLayout.LayoutParams
+      val nextHeight=if(desired>h)h else ViewGroup.LayoutParams.WRAP_CONTENT
+      if(params.width!=w||params.height!=nextHeight){params.width=w;params.height=nextHeight;scroll.layoutParams=params}
+    }
+    dialog.setContentView(root)
+    dialog.setCancelable(back);dialog.setCanceledOnTouchOutside(false)
     dialog.setOnKeyListener{_,key,event->if(key!=KeyEvent.KEYCODE_BACK)false else{if(back&&event.action==KeyEvent.ACTION_UP)end("back",null);true}}
-    dialog.setOnCancelListener{end("backdrop",null)}
+    dialog.setOnCancelListener{end("back",null)}
     dialog.setOnDismissListener{end("hostLost",null)}
     dialog.show()
     dialog.window?.apply{
       setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-      addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-      val b=group(d.theme,"backdrop")
-      setDimAmount(s.number(b.opt("opacity"),.4,max=1.0).toFloat())
+      clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
       setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
-      setLayout(width,ViewGroup.LayoutParams.WRAP_CONTENT)
-      val availableHeight=activity.resources.displayMetrics.heightPixels-dp(32.0)
-      val maxHeight=s.width(activity,surface.opt("maxHeight"),availableHeight.coerceAtLeast(1),availableHeight/activity.resources.displayMetrics.density.toDouble())
-      scroll.post{if(dialog.isShowing&&scroll.height>maxHeight)setLayout(width,maxHeight)}
+      setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT)
     }
     return dialog
   }

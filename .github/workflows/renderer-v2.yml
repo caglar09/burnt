@@ -1,0 +1,28 @@
+name: Renderer v2 contract checks
+on:
+  push:
+    branches: [feat/part-04-dialog-renderer, feat/part-05-toast-renderer]
+    paths: ['ios/**','android/**','tests/renderers/**','.github/workflows/renderer-v2.yml']
+  pull_request:
+    paths: ['ios/**','android/**','tests/renderers/**','.github/workflows/renderer-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  swift-admission:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc ios/Overlay/OverlayDescriptorV2.swift ios/Overlay/DialogValidationV2.swift tests/renderers/swift/main.swift -o /tmp/burnt-renderer
+      - run: /tmp/burnt-renderer src/v2/__fixtures__
+  kotlin-admission:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: curl --fail --location --retry 3 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o /tmp/json.jar
+      - run: kotlinc android/src/main/java/expo/modules/burnt/overlay/OverlayDescriptorV2.kt android/src/main/java/expo/modules/burnt/overlay/DialogValidationV2.kt tests/renderers/kotlin/Main.kt -cp /tmp/json.jar -include-runtime -d /tmp/burnt-renderer.jar
+      - run: java -cp /tmp/burnt-renderer.jar:/tmp/json.jar expo.modules.burnt.overlay.MainKt src/v2/__fixtures__

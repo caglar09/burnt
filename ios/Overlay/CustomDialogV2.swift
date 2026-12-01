@@ -11,6 +11,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
   private let error = UILabel()
   private var fields: [(V2Map, UIView)] = []
   private var actions: [V2Map] = []
+  private var placeholders: [ObjectIdentifier: UILabel] = [:]
   private var finished = false
   private var widthConstraint: NSLayoutConstraint?
   private var heightConstraint: NSLayoutConstraint?
@@ -95,7 +96,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
       if variant == "watermark" || placement == "watermark" {
         let watermark = UIView()
         watermark.addSubview(image); texts.translatesAutoresizingMaskIntoConstraints=false; watermark.addSubview(texts)
-        image.alpha = min(image.alpha,0.18)
+        // Opacity follows the theme; watermark consumers can use a low value.
         NSLayoutConstraint.activate([image.centerXAnchor.constraint(equalTo:watermark.centerXAnchor),image.centerYAnchor.constraint(equalTo:watermark.centerYAnchor),image.widthAnchor.constraint(lessThanOrEqualTo:watermark.widthAnchor),texts.topAnchor.constraint(equalTo:watermark.topAnchor),texts.bottomAnchor.constraint(equalTo:watermark.bottomAnchor),texts.leadingAnchor.constraint(equalTo:watermark.leadingAnchor),texts.trailingAnchor.constraint(equalTo:watermark.trailingAnchor),watermark.heightAnchor.constraint(greaterThanOrEqualTo:image.heightAnchor)])
         header.addArrangedSubview(watermark)
       } else if variant == "leading" || placement == "leading" {
@@ -127,9 +128,16 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
         let v=UITextView();v.text=value;v.delegate=self;v.font=OverlayStyleV2.font(style,traits:traitCollection);v.textColor=OverlayStyleV2.color(style["color"],.label)
         v.textContainerInset=OverlayStyleV2.insets(fieldStyle["padding"]);v.keyboardType=keyboardType(f);v.autocapitalizationType=capitalization(f)
         if let hint=f["placeholder"] as? String,!hint.isEmpty {
-          // Placeholder is a separate accessible hint, never a submitted value.
-          let label=OverlayStyleV2.label(hint,placeholderStyle,traits:traitCollection)
-          stack.addArrangedSubview(label);v.accessibilityHint=hint
+          let label=OverlayStyleV2.label(hint,placeholderStyle,fallback:.placeholderText,traits:traitCollection)
+          label.translatesAutoresizingMaskIntoConstraints=false;label.isUserInteractionEnabled=false;label.isAccessibilityElement=false
+          label.isHidden = !value.isEmpty
+          v.addSubview(label);v.accessibilityHint=hint
+          NSLayoutConstraint.activate([
+            label.topAnchor.constraint(equalTo:v.frameLayoutGuide.topAnchor,constant:v.textContainerInset.top),
+            label.leadingAnchor.constraint(equalTo:v.frameLayoutGuide.leadingAnchor,constant:v.textContainerInset.left+5),
+            label.trailingAnchor.constraint(lessThanOrEqualTo:v.frameLayoutGuide.trailingAnchor,constant:-v.textContainerInset.right-5)
+          ])
+          placeholders[ObjectIdentifier(v)]=label
         }
         v.heightAnchor.constraint(greaterThanOrEqualToConstant:OverlayStyleV2.number(fieldStyle["textareaHeight"],112,min:44)).isActive=true
         input=v
@@ -166,7 +174,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
       let style=OverlayStyleV2.group(typography,"action").merging(OverlayStyleV2.group(appearance,"text")){_,new in new}
       let button=UIButton(type:.system);button.tag=index
       button.setAttributedTitle(OverlayStyleV2.attributed(a["title"] as? String ?? "",style,traits:traitCollection),for:.normal)
-      button.titleLabel?.numberOfLines=0;button.titleLabel?.lineBreakMode = .byWordWrapping;button.titleLabel?.textAlignment = .center
+      button.titleLabel?.numberOfLines=actionStyle["wrap"] as? Bool == false ? 1 : 0;button.titleLabel?.lineBreakMode = actionStyle["wrap"] as? Bool == false ? .byTruncatingTail : .byWordWrapping;button.titleLabel?.textAlignment = .center
       button.contentEdgeInsets=UIEdgeInsets(top:8,left:8,bottom:8,right:8)
       OverlayStyleV2.surface(button,appearance.merging(["cornerRadius":actionStyle["radius"] ?? 10]){_,new in new})
       button.heightAnchor.constraint(greaterThanOrEqualToConstant:OverlayStyleV2.number(actionStyle["minHeight"],48,min:44,max:512)).isActive=true
@@ -193,7 +201,9 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
     if stack.bounds.height > (heightConstraint?.constant ?? h) { scroll.isScrollEnabled=true }
     let preferred=actionStyle["layout"] as? String ?? "auto"
     let count=max(1,actions.count)
-    let fits = (widthConstraint?.constant ?? w)/CGFloat(count) >= 112 && !traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+    let padding=OverlayStyleV2.insets(surface["padding"],fallback:20)
+    let contentWidth=max(1,(widthConstraint?.constant ?? w)-padding.left-padding.right-OverlayStyleV2.number(actionStyle["gap"],8)*CGFloat(count-1))
+    let fits = contentWidth/CGFloat(count) >= 112 && !traitCollection.preferredContentSizeCategory.isAccessibilityCategory
     buttons.axis = preferred == "column" || !fits || (preferred == "auto" && count>2) ? .vertical:.horizontal
   }
   @objc private func keyboard(_ notification:Notification) {
@@ -206,7 +216,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
   }
   private func limit(_ input:UIView)->Int? {fields.first(where:{$0.1===input})?.0["maxLength"] as? Int}
   @objc private func textChanged(_ input:UITextField) {guard input.markedTextRange==nil,let max=limit(input) else{return};let value=input.text ?? "";if value.utf16.count>max{input.text=OverlayStyleV2.truncate(value,limit:max)}}
-  func textViewDidChange(_ input:UITextView){guard input.markedTextRange==nil,let max=limit(input) else{return};if input.text.utf16.count>max{input.text=OverlayStyleV2.truncate(input.text,limit:max)}}
+  func textViewDidChange(_ input:UITextView){placeholders[ObjectIdentifier(input)]?.isHidden = !input.text.isEmpty;guard input.markedTextRange==nil,let max=limit(input) else{return};if input.text.utf16.count>max{input.text=OverlayStyleV2.truncate(input.text,limit:max)}}
   @objc private func actionTap(_ sender:UIButton) {
     guard !finished,actions.indices.contains(sender.tag),sender.isEnabled else{return}
     let a=actions[sender.tag];var values:[String:String]=[:]
