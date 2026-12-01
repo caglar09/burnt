@@ -29,3 +29,10 @@ Build fixtures/foundation-expo against the local package following its README. O
 | Invalid/no host, runtime reload | controlled reject or hostLost, cleanup/no dead-runtime events | NOT RUN |
 
 Android belowDialog fallback attaches banner to Activity decor only while a Burnt probe dialog is present; this may put it below RN Modal too. AboveDialog uses non-focusable application Dialog; it is recreated when the Burnt dialog host changes, with same instance/timer. Later RN modal layering and focus restoration are not guaranteed; do not mark gate passed or treat these as final renderer behavior without physical/emulator checks. iOS rejects ambiguous multi-scene foreground selection; explicit scene selection is not exposed in Part 03. Probe supports one host context per runtime and rejects owner changes while busy. Resume, swipe, full tokens/native asset/font resolution and final typed nested token conversion are deferred. Legacy paths are unchanged; probe/legacy coexistence must be tested before production flags enabled.
+
+## Independent Android host compilation
+```sh
+SDK_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+kotlinc android/src/main/java/expo/modules/burnt/overlay/OverlayDescriptorV2.kt android/src/main/java/expo/modules/burnt/overlay/OverlayLaneV2.kt android/src/main/java/expo/modules/burnt/overlay/OverlayCoordinatorV2.kt -cp "$SDK_JAR" -d /tmp/burnt-android-host.jar
+```
+Checks native API references and Kotlin host syntax, not Expo adapter or runtime behavior. UIKit host typecheck likewise excludes Expo adapter. Actual results recorded in acceptance/state docs.

@@ -92,3 +92,13 @@ No native app, UI, resource resolution, or web runtime PASS inferred from these 
 | P03 lifecycle/device/legacy regression | NOT RUN | No native runtime evidence. |
 
 No renderer capability flag or acceptance gate marked PASS from source alone.
+
+### Observed Part 03 checks (1b92d4c8ae49e454f14eabd46ba075c6a090cabd)
+| Case | Status | Evidence |
+|---|---|---|
+| P03 Kotlin lane | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46662591063/job/142695848051), JVM-only |
+| P03 Swift lane | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46662591063/job/142695848233), Linux Foundation only |
+| P03 existing JS contract job | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46662625157/job/142695966502), pre-existing non-frozen workflow |
+| P03 UIKit SDK typecheck | QUEUED | [job](https://github.com/caglar09/burnt/actions/runs/46662591063/job/142695847710) |
+| P03 Android SDK host compile | PENDING | Added independent compile job; no runtime proof |
+| P03 native integration and device UI | NOT RUN | G1 and host runtime gate remain open |

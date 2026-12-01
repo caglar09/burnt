@@ -8,7 +8,7 @@ Scope: Burnt library only. Part 01/02/03 implementation in progress; no consumin
 |---|---|---|
 | 01 Foundation | BLOCKED / IN PROGRESS | Compatibility slice, fixture and probe authored; native/JS gate not verified |
 | 02 Theme engine | IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED | TypeScript strict smoke, 25 Jest tests, and Kotlin/JVM fixture PASS; frozen install/Swift/native gate pending |
-| 03 Coordinator | IMPLEMENTED CANDIDATE / VERIFICATION PENDING | Pure lanes, scene/activity hosts and internal fixture; UI/runtime gate open |
+| 03 Coordinator | IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED | Swift/Kotlin pure lane suites PASS; host compilation/UI/runtime gate open |
 | 04 Dialog renderer | NOT STARTED | Existing basic dialogs are baseline only |
 | 05 Toast renderer | NOT STARTED | Legacy paths only |
 | 06 Lifecycle | NOT STARTED | No new state-machine tests |
@@ -55,3 +55,7 @@ Part / status / commit / changes / tests actually run / evidence / blockers / de
 - Pure Swift/Kotlin OverlayLaneV2: independent active/pending lanes, 16/8 bounds, replace/reject, duplicate generation guards, exact-instance commands, queued ephemeral TTL, persistent/timeout and duration update, ordered remove/terminal/present effects. Native main-thread host coordinators and internal probe bridge; no renderer capability enabled. Legacy code paths preserved.
 - iOS one eligible foreground scene, interactive key window with guarded restoration, non-key hit-test passthrough toast window; observers drain on background/disconnect. Android Activity Dialog for above toast, Activity decor fallback for below when probe dialog active; rehost across Burnt dialog changes. Later RN Modal ordering unproven. Both use placeholder controls and attachment-level shown, not frame timing.
 - Tests and manual matrix: docs/PART_03_VERIFICATION.md, tests/coordinator, .github/workflows/coordinator-v2.yml. CI result pending at authoring. Native app builds, actual z-order, touch, keyboard/focus, host lifecycle and legacy coexistence remain unverified. No Part 04/05 until gate reviewed/authorized. Resume and hardened lifecycle deferred.
+
+### Part 03 observed CI evidence
+- Tested SHA 1b92d4c8ae49e454f14eabd46ba075c6a090cabd, [coordinator run](https://github.com/caglar09/burnt/actions/runs/46662591063): [Kotlin/JVM lane test](https://github.com/caglar09/burnt/actions/runs/46662591063/job/142695848051) PASS (Kotlin 2.4.21/JDK 17), [Swift lane test](https://github.com/caglar09/burnt/actions/runs/46662591063/job/142695848233) PASS (Swift 6.4.3 Linux). These verify state logic, not native host behavior.
+- Existing JS PR workflow [job](https://github.com/caglar09/burnt/actions/runs/46662625157/job/142695966502) reported PASS; non-frozen dependency workflow is not reproducibility proof. UIKit SDK typecheck queued; standalone Android SDK compile job added, result pending. Full Expo bridge/app builds and actual devices still unverified. No gate closure.
