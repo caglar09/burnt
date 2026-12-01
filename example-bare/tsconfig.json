@@ -1,0 +1,5 @@
+{
+  "extends":"@react-native/typescript-config",
+  "include":["App.tsx","screens/**/*.tsx","screens/**/*.ts"],
+  "compilerOptions":{"noEmit":true,"skipLibCheck":true}
+}

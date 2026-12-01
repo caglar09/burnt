@@ -1,8 +1,9 @@
 import { callNative } from "../nativeModule";
-import { requireNativeModule } from "expo-modules-core";
+import { NativeModules } from "react-native";
 
-jest.mock("expo-modules-core", () => ({ requireNativeModule: jest.fn() }));
-const resolve = requireNativeModule as jest.Mock;
+jest.mock("react-native",()=>({NativeModules:{},TurboModuleRegistry:{get:jest.fn()}}),{virtual:true});
+const resolve=jest.fn();
+Object.defineProperty(NativeModules,"Burnt",{get:resolve,configurable:true});
 
 describe("native module compatibility", () => {
   beforeEach(() => resolve.mockReset());

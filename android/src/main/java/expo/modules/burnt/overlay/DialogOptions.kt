@@ -1,42 +1,70 @@
 package expo.modules.burnt.overlay
 
-import expo.modules.kotlin.records.Field
-import expo.modules.kotlin.records.Record
-import expo.modules.kotlin.types.Enumerable
 
-enum class DialogIcon(val raw: String) : Enumerable {
+enum class DialogIcon(val raw: String) {
   none("none"), info("info"), success("success"), warning("warning"), error("error")
 }
-enum class DialogPolicy(val raw: String) : Enumerable {
+enum class DialogPolicy(val raw: String) {
   enqueue("enqueue"), replace("replace"), reject("reject")
 }
-enum class DialogActionStyle(val raw: String) : Enumerable {
+enum class DialogActionStyle(val raw: String) {
   `default`("default"), cancel("cancel"), destructive("destructive")
 }
-enum class DialogFieldType(val raw: String) : Enumerable {
+enum class DialogFieldType(val raw: String) {
   text("text"), textarea("textarea")
 }
 
-class DialogAction : Record {
-  @Field var id: String = ""
-  @Field var title: String = ""
-  @Field var style: DialogActionStyle = DialogActionStyle.default
+class DialogAction {
+  var id: String = ""
+  var title: String = ""
+  var style: DialogActionStyle = DialogActionStyle.default
 }
-class DialogField : Record {
-  @Field var id: String = ""
-  @Field var type: DialogFieldType = DialogFieldType.text
-  @Field var placeholder: String? = null
-  @Field var value: String = ""
-  @Field var required: Boolean = false
-  @Field var maxLength: Int? = null
+class DialogField {
+  var id: String = ""
+  var type: DialogFieldType = DialogFieldType.text
+  var placeholder: String? = null
+  var value: String = ""
+  var required: Boolean = false
+  var maxLength: Int? = null
 }
-class DialogOptions : Record {
-  @Field var title: String = ""
-  @Field var message: String? = null
-  @Field var icon: DialogIcon = DialogIcon.none
-  @Field var fields: List<DialogField> = emptyList()
-  @Field var actions: List<DialogAction> = emptyList()
-  @Field var dismissOnBackdrop: Boolean = false
-  @Field var dismissOnBack: Boolean = true
-  @Field var queuePolicy: DialogPolicy = DialogPolicy.enqueue
+class DialogOptions {
+  var title: String = ""
+  var message: String? = null
+  var icon: DialogIcon = DialogIcon.none
+  var fields: List<DialogField> = emptyList()
+  var actions: List<DialogAction> = emptyList()
+  var dismissOnBackdrop: Boolean = false
+  var dismissOnBack: Boolean = true
+  var queuePolicy: DialogPolicy = DialogPolicy.enqueue
+}
+
+internal fun decodeLegacyDialog(raw:Map<String,Any?>):DialogOptions {
+  val result=DialogOptions()
+  result.title=(raw["title"] as? String)?.takeIf{it.isNotBlank()}?:throw IllegalArgumentException("Invalid title")
+  result.message=raw["message"] as? String
+  result.icon=DialogIcon.values().firstOrNull{it.raw==raw["icon"]}?:DialogIcon.none
+  result.queuePolicy=DialogPolicy.values().firstOrNull{it.raw==raw["queuePolicy"]}?:DialogPolicy.enqueue
+  result.dismissOnBackdrop=raw["dismissOnBackdrop"] as? Boolean?:false
+  result.dismissOnBack=raw["dismissOnBack"] as? Boolean?:true
+  result.actions=(raw["actions"] as? List<*>?:emptyList<Any>()).map{
+    val item=it as? Map<*,*>?:throw IllegalArgumentException("Invalid action")
+    DialogAction().apply{
+      id=(item["id"] as? String)?.takeIf{it.isNotBlank()}?:throw IllegalArgumentException("Invalid id")
+      title=(item["title"] as? String)?.takeIf{it.isNotBlank()}?:throw IllegalArgumentException("Invalid action title")
+      style=DialogActionStyle.values().firstOrNull{it.raw==item["style"]}?:DialogActionStyle.default
+    }
+  }
+  require(result.actions.isNotEmpty()&&result.actions.map{it.id}.distinct().size==result.actions.size)
+  result.fields=(raw["fields"] as? List<*>?:emptyList<Any>()).map{
+    val item=it as? Map<*,*>?:throw IllegalArgumentException("Invalid field")
+    DialogField().apply{
+      id=(item["id"] as? String)?.takeIf{it.isNotBlank()}?:throw IllegalArgumentException("Invalid id")
+      type=DialogFieldType.values().firstOrNull{it.raw==item["type"]}?:throw IllegalArgumentException("Invalid field type")
+      placeholder=item["placeholder"] as? String;value=item["value"] as? String?:""
+      required=item["required"] as? Boolean?:false
+      maxLength=(item["maxLength"] as? Number)?.toInt()?.also{require(it>0)}
+    }
+  }
+  require(result.fields.map{it.id}.distinct().size==result.fields.size)
+  return result
 }

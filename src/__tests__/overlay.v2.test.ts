@@ -23,7 +23,7 @@ describe("v2 capabilities",()=>{
     expect(readNativeCapabilities({getCapabilities:()=>({...caps,schemaVersion:3})}).dialogHandles).toBe(false);
     expect(readNativeCapabilities({getCapabilities:()=>caps}).toastBanner).toBe(false);
     const mock=()=>{};
-    expect(readNativeCapabilities({getCapabilities:()=>caps,addListener:mock,showDialogV2:mock,dismissDialogV2:mock,dismissAllDialogsV2:mock}).dialogTheming).toBe(true);
+    expect(readNativeCapabilities({getCapabilities:()=>caps,addListener:mock,showDialogV2:mock,dismissDialogV2:mock,dismissAllDialogsV2:mock},"react-native").dialogTheming).toBe(true);
   });
   it("does not invoke unsupported features",()=>{
     const h=harness(noCapabilities(true));
@@ -128,39 +128,32 @@ describe("v2 handle/event transport",()=>{
   });
 });
 
-describe("Expo legacy bridge compatibility",()=>{
+describe("React Native transport (no Expo)",()=>{
   const fn=()=>{};
-  const methods={showDialogV2:fn,dismissDialogV2:fn,dismissAllDialogsV2:fn,showToastV2:fn,dismissToastV2:fn,dismissAllToastsV2:fn,updateToastV2:fn};
-  it("reads a native constant without invoking an async bridge function",()=>{
-    const getCapabilities=jest.fn(()=>Promise.resolve(caps));
-    const native={...methods,burntCapabilities:caps,getCapabilities,addListener:fn};
-    expect(readNativeCapabilities(native,"legacy")).toMatchObject({apiVersion:2,schemaVersion:2,dialogHandles:true,toastBanner:true});
-    expect(getCapabilities).not.toHaveBeenCalled();
-    expect(readNativeCapabilities({...native,burntCapabilities:{...caps,schemaVersion:3}},"legacy").toastBanner).toBe(false);
-    expect(readNativeCapabilities({...native,showToastV2:undefined},"legacy").toastBanner).toBe(false);
+  const methods={showDialogV2:fn,dismissDialogV2:fn,dismissAllDialogsV2:fn,showToastV2:fn,dismissToastV2:fn,dismissAllToastsV2:fn,updateToastV2:fn,addListener:fn,removeListeners:fn};
+  it("reads native constants and gates missing methods",()=>{
+    const native={...methods,burntCapabilities:caps};
+    expect(readNativeCapabilities(native,"react-native")).toMatchObject({apiVersion:2,schemaVersion:2,dialogHandles:true,toastBanner:true});
+    expect(readNativeCapabilities({...native,burntCapabilities:{...caps,schemaVersion:3}},"react-native").toastBanner).toBe(false);
+    expect(readNativeCapabilities({...native,showToastV2:undefined},"react-native").toastBanner).toBe(false);
+    expect(readNativeCapabilities({...methods,getConstants:()=>({burntCapabilities:caps})},"react-native").dialogHandles).toBe(true);
   });
-  it("uses one legacy emitter for both lanes and never calls proxy stub directly",()=>{
+  it("uses one RN NativeEventEmitter for both lanes",()=>{
     const native={...methods,addListener:jest.fn(),removeListeners:jest.fn()};
     const remove=jest.fn(),callback=jest.fn(),addListener=jest.fn(()=>({remove}));
     const Constructor=jest.fn(function(){return {addListener};});
-    const core={EventEmitter:Constructor as any,NativeModulesProxy:{Burnt:native}};
-    expect(eventMode(native,core)).toBe("legacy");
-    const a=subscribeNative(native,core,"onDialogEvent",callback);
-    const b=subscribeNative(native,core,"onToastEvent",callback);
+    const core={NativeEventEmitter:Constructor as any};
+    expect(eventMode(native,core)).toBe("react-native");
+    const a=subscribeNative(native,core,"burnt.onDialogEvent",callback);
+    const b=subscribeNative(native,core,"burnt.onToastEvent",callback);
     expect(Constructor).toHaveBeenCalledTimes(1);
-    expect(addListener).toHaveBeenCalledWith("onToastEvent",callback);
+    expect(addListener).toHaveBeenCalledWith("burnt.onToastEvent",callback);
     expect(native.addListener).not.toHaveBeenCalled();
     a.remove();a.remove();b.remove();expect(remove).toHaveBeenCalledTimes(2);
   });
-  it("uses the native subscription on a modern module",()=>{
-    const remove=jest.fn(),native={addListener:jest.fn(()=>({remove}))};
-    const core={NativeModule:function(){}};
-    expect(eventMode(native,core)).toBe("direct");
-    const sub=subscribeNative(native,core,"onToastEvent",fn);
-    expect(native.addListener).toHaveBeenCalledWith("onToastEvent",fn);sub.remove();expect(remove).toHaveBeenCalledTimes(1);
-  });
-  it("does not invent capabilities for async-only or unversioned binaries",()=>{
-    expect(readNativeCapabilities({...methods,getCapabilities:()=>Promise.resolve(caps)},"legacy")).toEqual(noCapabilities(true));
+  it("does not invent capabilities for missing event hooks or async-only constants",()=>{
+    expect(eventMode({...methods,removeListeners:undefined},{NativeEventEmitter:jest.fn() as any})).toBe("unavailable");
+    expect(readNativeCapabilities({...methods,getCapabilities:()=>Promise.resolve(caps)},"react-native")).toEqual(noCapabilities(true));
     expect(readNativeCapabilities({...methods,burntCapabilities:caps},"unavailable").toastBanner).toBe(false);
   });
 });

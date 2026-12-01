@@ -9,7 +9,7 @@ const getPlatfomIconProps = (params: IconParams) => {
 };
 export default {
   toastAsync(options: ToastOptions) {
-    callNative<void>("toastAsync", {
+    return callNative<Promise<void>>("toastAsync", {
       ...options,
       icon:
         options.preset === "custom"
@@ -18,7 +18,7 @@ export default {
     });
   },
   alertAsync(options: AlertOptions) {
-    callNative<void>("alertAsync", {
+    return callNative<Promise<void>>("alertAsync", {
       ...options,
       icon:
         options.preset === "custom"
@@ -33,6 +33,6 @@ export default {
     return callNative<Promise<void>>("dismissAllDialogsAsync");
   },
   dismissAllAlertsAsync() {
-    callNative<void>("dismissAllAlertsAsync");
+    return callNative<Promise<void>>("dismissAllAlertsAsync");
   },
 };

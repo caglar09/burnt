@@ -4,12 +4,12 @@ import android.app.Activity
 import android.app.Application
 import android.app.Dialog
 import android.os.Bundle
-import expo.modules.kotlin.Promise
+
 import java.lang.ref.WeakReference
 
 // All public methods must be called on the Android UI thread.
 class OverlayCoordinator : Application.ActivityLifecycleCallbacks {
-  private class Request(val options: DialogOptions, val promise: Promise) {
+  private class Request(val options: DialogOptions, val promise: BurntLegacyCompletion) {
     var settled = false
     fun resolve(result: Map<String, Any>) {
       if (settled) return
@@ -24,7 +24,7 @@ class OverlayCoordinator : Application.ActivityLifecycleCallbacks {
   private var host = WeakReference<Activity>(null)
   private var registeredApplication: Application? = null
 
-  fun enqueue(activity: Activity, options: DialogOptions, promise: Promise) {
+  fun enqueue(activity: Activity, options: DialogOptions, promise: BurntLegacyCompletion) {
     if (activity.isFinishing || activity.isDestroyed) {
       promise.resolve(mapOf("status" to "dismissed", "reason" to "lifecycle"))
       return
