@@ -4,7 +4,7 @@ Target Expo SDK 55.0.32 / React Native 0.83.10 / React 19.2.0 / Expo Modules Cor
 
 From repository root:
 ```sh
-corepack yarn install --frozen-lockfile
+corepack yarn@1.22.22 install --frozen-lockfile
 bash fixtures/foundation-expo/prepare.sh
 cd fixtures/foundation-expo
 npx expo prebuild --clean --platform android --no-install
@@ -22,4 +22,4 @@ Record debug and release app build results separately. Use a custom development/
 ## Runtime cases (all NOT RUN)
 Test Android Activity/root, RN Modal, nested RN Modal, IME with focused text input, outside taps, banner tap, opening a later modal while banner visible, background/foreground, rotation and cleanup. For each record OS/API/device, build type and actual z-order/focus/touch outcome. A successful showAsync response only proves attachment, not ordering. The probe uses a public Activity Dialog with NOT_FOCUSABLE and NOT_TOUCH_MODAL; it deliberately does not solve later-modal reordering. If layering fails, stop G1 and evaluate explicit modal host attachment or PopupWindow; no reflection or overlay permission.
 
-On both platforms test legacy toast/alert/dismiss, confirm cancellation, prompt required/empty result, back, and modal interaction. Record missing/older binary via separate builds or JS mocks; do not claim web regression from a native build. Bare RN fixture is still required independently (do not count Expo prebuild as bare RN).
+On both platforms test legacy toast/alert/dismiss, confirm cancellation, prompt required/empty result, back, and modal interaction. Record missing/older binary via separate builds or JS mocks; do not claim web regression from a native build. Independent bare bootstrap in ../foundation-bare still needs native integration and verification (do not count Expo prebuild as bare RN). CI candidate: .github/workflows/foundation-compatibility.yml; upload generated lockfiles/metadata for review, not evidence until actual runs pass.

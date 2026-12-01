@@ -30,5 +30,5 @@ Part / status / commit / changes / tests actually run / evidence / blockers / de
 ## Part 01 handoff (2026-12-01)
 - Baseline inspected at 0c20e6dd59fb6d0fd2c412e1988aecbec31df7bf. Candidate SDK 55.0.32 / RN 0.83.10 / Core 55.0.27; retain Expo adapter pending evidence.
 - Lazy native resolution, missing-method guard, fallback method names and AGP namespace/publishing compatibility edits. Legacy rendering preserved by intent, not yet regression-tested.
-- Local tarball Expo fixture and isolated Android public Dialog probe added; bare fixture, generated lockfile, modern CI verification and hardware checks still pending.
+- Local tarball Expo fixture and isolated Android public Dialog probe added; bare bootstrap and modern CI definitions added subsequently; native wiring, generated lockfile, CI results and hardware checks still pending.
 - Local environment: Node 22.16.0/npm 10.9.2; GitHub DNS resolution failed for git ls-remote, npm registry unavailable. Dependency install, TS/Jest, iOS/Android build and runtime NOT RUN. Do not merge or advance Part 02 until G1 passes.

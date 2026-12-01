@@ -3,7 +3,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 fixture="$root/fixtures/foundation-expo"
 cd "$root"
-corepack yarn build
+corepack yarn@1.22.22 build
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 npm pack --ignore-scripts --pack-destination "$tmp"
@@ -28,6 +28,6 @@ for (const file of ['build/index.js','ios/Burnt.podspec','android/build.gradle',
 }
 if (fs.realpathSync(installed) !== fs.realpathSync('node_modules/burnt')) throw new Error('Expected local tarball installation');
 const local = JSON.parse(fs.readFileSync('package-lock.json')).packages['node_modules/burnt'];
-if (!local || local.resolved !== 'file:burnt-local.tgz') throw new Error('Burnt is not resolved from the local tarball');
+if (!local || !['file:burnt-local.tgz','file:./burnt-local.tgz'].includes(local.resolved)) throw new Error('Burnt is not resolved from the local tarball');
 console.log('Fixture package and versions verified');
 NODE
