@@ -3,7 +3,12 @@ import { Button, Modal, Platform, SafeAreaView, ScrollView, Text, TextInput, Vie
 import * as Burnt from 'burnt';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
-export default function App() {
+import ThemeLab from './ThemeLab';
+export default function App(){
+  const [lab,setLab]=useState(false);
+  return lab?<ThemeLab onExit={()=>setLab(false)}/>:<FoundationProbe onLab={()=>setLab(true)}/>;
+}
+function FoundationProbe({onLab}) {
   const [modal, setModal] = useState(false);
   const [nested, setNested] = useState(false);
   const [taps, setTaps] = useState(0);
@@ -84,6 +89,7 @@ export default function App() {
     <Text selectable>Result: {result}</Text>
   </View>;
   return <SafeAreaView style={{flex:1}}><ScrollView keyboardShouldPersistTaps="always">
+    <Button title="Open Theme Lab" onPress={onLab} />
     {panel('Activity/root')}
     <Button title="Open RN Modal" onPress={() => setModal(true)} />
     <Modal visible={modal} onRequestClose={() => setModal(false)}><SafeAreaView style={{flex:1}}><ScrollView keyboardShouldPersistTaps="always">
