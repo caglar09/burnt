@@ -63,7 +63,7 @@ export async function prepareThemes(settings:LabSettings):Promise<{dialog:ThemeS
   }
   return {dialog:{theme:theme.dialog},toast:{theme:theme.toast}};
 }
-export type DialogScenario="standard"|"message-only"|"four-actions"|"prompt"|"long"|"localized"|"long-prompt"|"all-keyboards"|"long-textarea"|"required-last";
+export type DialogScenario="standard"|"message-only"|"four-actions"|"prompt"|"long"|"localized"|"long-prompt"|"all-keyboards"|"long-textarea"|"required-last"|"fixed-chrome-stress";
 export function dialogExample(s:LabSettings,selection:ThemeSelection<"dialog">,scenario:DialogScenario):DialogOptionsV2{
   const base:DialogOptionsV2={
     ...selection,title:"Confirmation",message:"A generic native dialog. No React view is mounted inside it.",
@@ -77,8 +77,9 @@ export function dialogExample(s:LabSettings,selection:ThemeSelection<"dialog">,s
     {id:"cancel",title:"Cancel",role:"cancel"},{id:"ok",title:"Long localized confirmation label",appearance:"accent"},
     {id:"loading",title:"Loading",loading:true},{id:"disabled",title:"Disabled",disabled:true},
   ]};
+  if(scenario==="fixed-chrome-stress")return {...base,title:"Constrained header / footer",message:"On small heights, the entire card must scroll so all eight actions remain reachable.",actions:[{id:"cancel",title:"Cancel",role:"cancel"},...Array.from({length:7},(_,i)=>({id:"action-"+(i+1),title:"Action "+(i+1)+" — long localized label",appearance:"accent"}))]};
   if(scenario==="long-prompt")return {...base,title:"Long form — 12 fields",
-    message:"Scroll through every field. Open the keyboard and reach the last field and actions.",
+    message:"Scroll the body through every field. The title and actions stay fixed when space permits.",
     fields:Array.from({length:12},(_,i)=>({id:"field-"+(i+1),type:i%3===2?"textarea" as const:"text" as const,label:"Field "+(i+1)+" / 12",placeholder:i===11?"LAST FIELD — type here":"Sample value",maxLength:240,testID:"lab-long-field-"+(i+1)}))};
   if(scenario==="all-keyboards")return {...base,title:"Keyboard types",
     message:"Focus each field without hiding the keyboard. Scroll to the final URL field.",
@@ -88,7 +89,7 @@ export function dialogExample(s:LabSettings,selection:ThemeSelection<"dialog">,s
     fields:[{id:"long-note",type:"textarea",label:"Scrollable textarea",value:Array.from({length:40},(_,i)=>"Line "+(i+1)+" / 40").join("\n")+"\nEND OF TEXTAREA",maxLength:4000,testID:"lab-long-textarea"},
       {id:"last",type:"text",label:"Field after textarea",placeholder:"Reach this field",testID:"lab-after-textarea"}]};
   if(scenario==="required-last")return {...base,title:"Validation & scroll",
-    message:"Tap Continue with the first field empty; the invalid field and inline message should become visible.",
+    message:"Scroll to field 10, then tap fixed Continue. The first invalid field and inline message should become visible.",
     fields:Array.from({length:10},(_,i)=>({id:"required-"+i,type:i%3===2?"textarea" as const:"text" as const,label:"Field "+(i+1),value:i===0?"":"Sample",required:i===0,validationMessage:"Field 1 is required — scroll back to this message.",testID:"lab-required-"+i}))};
   if(scenario==="prompt")return {...base,title:"Synthetic input",message:"Type test values, press Home and return if resume is enabled.",
     fields:[{id:"name",type:"text",label:"Name",placeholder:"Required",required:true,maxLength:12,validationMessage:"Enter a sample name.",keyboardType:"default",autoCapitalize:"words",testID:"lab-name"},

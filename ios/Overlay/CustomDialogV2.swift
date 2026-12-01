@@ -4,8 +4,15 @@ import UIKit
 final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDelegate {
   private let d: OverlayDescriptorV2
   private let card = UIView()
-  private let scroll = UIScrollView()
-  private let stack = UIStackView()
+  private let scroll = UIScrollView() // outer fallback only
+  private let stack = UIStackView() // chrome + body viewport
+  private let bodyScroll = UIScrollView()
+  private let body = UIStackView()
+  private let headerRegion = UIStackView()
+  private var bodyHeight: NSLayoutConstraint?
+  private var actionHeights:[NSLayoutConstraint]=[]
+  private var wholeCardScroll = false
+  private var layoutUpdating = false
   private let header = UIStackView()
   private let buttons = UIStackView()
   private var fieldErrors: [ObjectIdentifier: UILabel] = [:]
@@ -45,31 +52,46 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
     card.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(card)
     scroll.translatesAutoresizingMaskIntoConstraints = false
-    scroll.keyboardDismissMode = .interactive
+    scroll.keyboardDismissMode = .none
     scroll.alwaysBounceVertical = false
     scroll.showsVerticalScrollIndicator = true
     scroll.contentInsetAdjustmentBehavior = .never
-    scroll.isScrollEnabled = layout["scrollable"] as? Bool ?? true
+    scroll.isScrollEnabled = false
     card.addSubview(scroll)
     stack.axis = .vertical; stack.spacing = OverlayStyleV2.number(layout["spacing"],12,max:512)
     stack.isLayoutMarginsRelativeArrangement = true
+    stack.insetsLayoutMarginsFromSafeArea = false
     stack.layoutMargins = OverlayStyleV2.insets(surface["padding"],fallback:20)
     stack.translatesAutoresizingMaskIntoConstraints = false
     scroll.addSubview(stack)
+    headerRegion.axis = .vertical; headerRegion.spacing = stack.spacing
+    bodyScroll.translatesAutoresizingMaskIntoConstraints=false
+    bodyScroll.keyboardDismissMode = .none
+    bodyScroll.showsVerticalScrollIndicator=true
+    bodyScroll.contentInsetAdjustmentBehavior = .never
+    bodyScroll.alwaysBounceVertical=false
+    body.axis = .vertical;body.spacing=stack.spacing
+    body.translatesAutoresizingMaskIntoConstraints=false
+    bodyScroll.addSubview(body)
+    bodyHeight=bodyScroll.heightAnchor.constraint(equalToConstant:0)
+    NSLayoutConstraint.activate([
+      body.topAnchor.constraint(equalTo:bodyScroll.contentLayoutGuide.topAnchor),
+      body.bottomAnchor.constraint(equalTo:bodyScroll.contentLayoutGuide.bottomAnchor),
+      body.leadingAnchor.constraint(equalTo:bodyScroll.contentLayoutGuide.leadingAnchor),
+      body.trailingAnchor.constraint(equalTo:bodyScroll.contentLayoutGuide.trailingAnchor),
+      body.widthAnchor.constraint(equalTo:bodyScroll.frameLayoutGuide.widthAnchor)
+    ])
     let safe = view.safeAreaLayoutGuide
     widthConstraint = card.widthAnchor.constraint(equalToConstant:300)
-    heightConstraint = card.heightAnchor.constraint(lessThanOrEqualToConstant:400)
+    heightConstraint = card.heightAnchor.constraint(equalToConstant:1)
+    heightConstraint?.priority=UILayoutPriority(999)
     center = card.centerYAnchor.constraint(equalTo:safe.centerYAnchor)
     center?.priority = .defaultHigh
     keyboardBottom = card.bottomAnchor.constraint(lessThanOrEqualTo:safe.bottomAnchor,constant:-8)
-    // The viewport may shrink, but the intrinsic content must not shrink with it.
-    // Below vertical compression resistance (750) so long labels retain all lines.
-    let fit = card.heightAnchor.constraint(equalTo:stack.heightAnchor)
-    fit.priority = UILayoutPriority(749)
     NSLayoutConstraint.activate([
       backdrop.topAnchor.constraint(equalTo:view.topAnchor),backdrop.bottomAnchor.constraint(equalTo:view.bottomAnchor),
       backdrop.leadingAnchor.constraint(equalTo:view.leadingAnchor),backdrop.trailingAnchor.constraint(equalTo:view.trailingAnchor),
-      card.centerXAnchor.constraint(equalTo:safe.centerXAnchor),center!,widthConstraint!,heightConstraint!,fit,keyboardBottom!,
+      card.centerXAnchor.constraint(equalTo:safe.centerXAnchor),center!,widthConstraint!,heightConstraint!,keyboardBottom!,
       card.topAnchor.constraint(greaterThanOrEqualTo:safe.topAnchor,constant:8),
       scroll.topAnchor.constraint(equalTo:card.topAnchor),scroll.bottomAnchor.constraint(equalTo:card.bottomAnchor),
       scroll.leadingAnchor.constraint(equalTo:card.leadingAnchor),scroll.trailingAnchor.constraint(equalTo:card.trailingAnchor),
@@ -77,7 +99,9 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
       stack.leadingAnchor.constraint(equalTo:scroll.contentLayoutGuide.leadingAnchor),stack.trailingAnchor.constraint(equalTo:scroll.contentLayoutGuide.trailingAnchor),
       stack.widthAnchor.constraint(equalTo:scroll.frameLayoutGuide.widthAnchor)
     ])
-    buildHeader(); buildFields(); buildActions()
+    buildHeader(); buildMessage(); buildFields()
+    if !body.arrangedSubviews.isEmpty { stack.addArrangedSubview(bodyScroll); bodyHeight?.isActive=true }
+    buildActions()
     NotificationCenter.default.addObserver(self,selector:#selector(keyboard(_:)),name:UIResponder.keyboardWillChangeFrameNotification,object:nil)
     NotificationCenter.default.addObserver(self,selector:#selector(keyboard(_:)),name:UIResponder.keyboardWillHideNotification,object:nil)
   }
@@ -86,7 +110,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
     let texts = UIStackView(); texts.axis = .vertical
     let headerStyle = OverlayStyleV2.group(d.theme,"header")
     texts.spacing = OverlayStyleV2.number(headerStyle["spacing"],8,max:512)
-    for key in ["title","message"] {
+    for key in ["title"] {
       guard let value = d.options[key] as? String,!value.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { continue }
       var style = OverlayStyleV2.group(typography,key)
       if style["alignment"] == nil { style["alignment"] = layout["alignment"] }
@@ -114,14 +138,24 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
         NSLayoutConstraint.activate([image.centerXAnchor.constraint(equalTo:container.centerXAnchor),image.topAnchor.constraint(equalTo:container.topAnchor),image.bottomAnchor.constraint(equalTo:container.bottomAnchor),image.widthAnchor.constraint(lessThanOrEqualTo:container.widthAnchor)])
         header.addArrangedSubview(container); header.addArrangedSubview(texts)
       }
-    } else { header.addArrangedSubview(texts) }
-    stack.addArrangedSubview(header)
+    } else if !texts.arrangedSubviews.isEmpty { header.addArrangedSubview(texts) }
+    guard !header.arrangedSubviews.isEmpty else{return}
+    headerRegion.addArrangedSubview(header)
     let separator = OverlayStyleV2.group(headerStyle,"separator")
     if separator["visible"] as? Bool == true {
       let line=UIView();line.backgroundColor=OverlayStyleV2.color(separator["color"],.separator)
       line.heightAnchor.constraint(equalToConstant:OverlayStyleV2.number(separator["width"],1,max:32)).isActive=true
-      stack.addArrangedSubview(line)
+      headerRegion.addArrangedSubview(line)
     }
+    stack.addArrangedSubview(headerRegion)
+  }
+  private func buildMessage(){
+    guard let text=d.options["message"] as? String,!text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{return}
+    var style=OverlayStyleV2.group(typography,"message")
+    if style["alignment"]==nil {style["alignment"]=layout["alignment"]}
+    let label=OverlayStyleV2.label(text,style,size:16,traits:traitCollection)
+    label.setContentCompressionResistancePriority(.required,for:.vertical)
+    body.addArrangedSubview(label)
   }
   private func buildFields() {
     let style=OverlayStyleV2.group(typography,"field")
@@ -130,13 +164,13 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
       if let label=f["label"] as? String {
         let caption=OverlayStyleV2.label(label,style,traits:traitCollection)
         caption.setContentCompressionResistancePriority(.required,for:.vertical)
-        stack.addArrangedSubview(caption)
+        body.addArrangedSubview(caption)
       }
       let error=UILabel()
       error.numberOfLines=0;error.isHidden=true
       // Keep the validation message next to its field, not at the end of a long form.
       error.setContentCompressionResistancePriority(UILayoutPriority(751),for:.vertical)
-      stack.addArrangedSubview(error)
+      body.addArrangedSubview(error)
       let value=f["value"] as? String ?? ""
       let input:UIView
       if f["type"] as? String == "textarea" {
@@ -174,7 +208,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
       input.accessibilityLabel=f["accessibilityLabel"] as? String ?? f["label"] as? String ?? f["placeholder"] as? String
       input.setContentCompressionResistancePriority(.required,for:.vertical)
       fieldErrors[ObjectIdentifier(input)]=error
-      fields.append((f,input));stack.addArrangedSubview(input)
+      fields.append((f,input));body.addArrangedSubview(input)
     }
   }
   private func keyboardType(_ f:V2Map)->UIKeyboardType {
@@ -195,7 +229,9 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
       button.titleLabel?.numberOfLines=actionStyle["wrap"] as? Bool == false ? 1 : 0;button.titleLabel?.lineBreakMode = actionStyle["wrap"] as? Bool == false ? .byTruncatingTail : .byWordWrapping;button.titleLabel?.textAlignment = .center
       button.contentEdgeInsets=UIEdgeInsets(top:8,left:8,bottom:8,right:8)
       OverlayStyleV2.surface(button,appearance.merging(["cornerRadius":actionStyle["radius"] ?? 10]){_,new in new})
-      button.heightAnchor.constraint(greaterThanOrEqualToConstant:OverlayStyleV2.number(actionStyle["minHeight"],48,min:44,max:512)).isActive=true
+      button.setContentCompressionResistancePriority(.required,for:.vertical)
+      let minHeight=button.heightAnchor.constraint(greaterThanOrEqualToConstant:OverlayStyleV2.number(actionStyle["minHeight"],48,min:44,max:512))
+      minHeight.isActive=true;actionHeights.append(minHeight)
       button.accessibilityIdentifier=a["testID"] as? String;button.accessibilityLabel=a["accessibilityLabel"] as? String
       let loading=a["loading"] as? Bool == true
       button.isEnabled = !loading && (a["disabled"] as? Bool != true)
@@ -209,21 +245,62 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
     }
     stack.addArrangedSubview(buttons)
   }
+  private func naturalHeight(_ v:UIView,width:CGFloat)->CGFloat {
+    ceil(v.systemLayoutSizeFitting(CGSize(width:max(1,width),height:UIView.layoutFittingCompressedSize.height),
+      withHorizontalFittingPriority:.required,verticalFittingPriority:.fittingSizeLevel).height)
+  }
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
+    guard !layoutUpdating else{return}
+    layoutUpdating=true;defer{layoutUpdating=false}
     let safe=view.safeAreaLayoutGuide.layoutFrame
     let w=max(1,safe.width-16),h=max(1,safe.height-keyboardOverlap-16)
-    widthConstraint?.constant=min(OverlayStyleV2.width(surface["width"],available:w,fallback:w*0.9),OverlayStyleV2.width(surface["maxWidth"],available:w,fallback:440))
-    heightConstraint?.constant=OverlayStyleV2.width(surface["maxHeight"],available:h,fallback:h)
-    // Even scrollable:false cannot make overflow (including the actions) inaccessible.
-    let overflow=stack.bounds.height > scroll.bounds.height+1 || scroll.contentSize.height > scroll.bounds.height+1
-    scroll.isScrollEnabled=(layout["scrollable"] as? Bool ?? true) || overflow
-    let preferred=actionStyle["layout"] as? String ?? "auto"
+    let width=min(OverlayStyleV2.width(surface["width"],available:w,fallback:w*0.9),OverlayStyleV2.width(surface["maxWidth"],available:w,fallback:440))
+    let cap=OverlayStyleV2.width(surface["maxHeight"],available:h,fallback:h)
+    let padding=stack.layoutMargins
+    let inner=max(1,width-padding.left-padding.right)
     let count=max(1,actions.count)
-    let padding=OverlayStyleV2.insets(surface["padding"],fallback:20)
-    let contentWidth=max(1,(widthConstraint?.constant ?? w)-padding.left-padding.right-OverlayStyleV2.number(actionStyle["gap"],8)*CGFloat(count-1))
-    let fits = contentWidth/CGFloat(count) >= 112 && !traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-    buttons.axis = preferred == "column" || !fits || (preferred == "auto" && count>2) ? .vertical:.horizontal
+    let preferred=actionStyle["layout"] as? String ?? "auto"
+    let contentWidth=max(1,inner-buttons.spacing*CGFloat(count-1))
+    let fits=contentWidth/CGFloat(count)>=112 && !traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+    let axis:NSLayoutConstraint.Axis=preferred=="column" || !fits || (preferred=="auto" && count>2) ? .vertical:.horizontal
+    if buttons.axis != axis {buttons.axis=axis}
+    let buttonWidth=axis == .horizontal ? contentWidth/CGFloat(count):inner
+    for (i,view) in buttons.arrangedSubviews.enumerated() {
+      guard let button=view as? UIButton,let label=button.titleLabel,actionHeights.indices.contains(i) else{continue}
+      let labelWidth=max(1,buttonWidth-button.contentEdgeInsets.left-button.contentEdgeInsets.right)
+      if label.preferredMaxLayoutWidth != labelWidth {label.preferredMaxLayoutWidth=labelWidth}
+      let measured=ceil(label.sizeThatFits(CGSize(width:labelWidth,height:CGFloat.greatestFiniteMagnitude)).height+button.contentEdgeInsets.top+button.contentEdgeInsets.bottom)
+      let minimum=max(OverlayStyleV2.number(actionStyle["minHeight"],48,min:44,max:512),measured)
+      if actionHeights[i].constant != minimum {actionHeights[i].constant=minimum}
+    }
+    for case let label as UILabel in body.arrangedSubviews {
+      if label.preferredMaxLayoutWidth != inner {label.preferredMaxLayoutWidth=inner}
+    }
+    let hasBody=bodyScroll.superview != nil
+    let chrome=stack.arrangedSubviews.filter{$0 !== bodyScroll}.reduce(CGFloat(0)){$0+naturalHeight($1,width:inner)}
+    let fixed=padding.top+padding.bottom+stack.spacing*CGFloat(max(0,stack.arrangedSubviews.count-1))+chrome
+    let intrinsicBody=hasBody ? naturalHeight(body,width:inner):0
+    let result=DialogViewportV2.resolve(cap:cap,fixed:fixed,body:intrinsicBody)
+    let changed=wholeCardScroll != result.wholeCardScroll
+    let oldOffset=wholeCardScroll ? scroll.contentOffset.y:bodyScroll.contentOffset.y
+    wholeCardScroll=result.wholeCardScroll
+    if widthConstraint?.constant != width {widthConstraint?.constant=width}
+    if heightConstraint?.constant != result.height {heightConstraint?.constant=result.height}
+    if hasBody,bodyHeight?.constant != result.bodyHeight {bodyHeight?.constant=result.bodyHeight}
+    scroll.isScrollEnabled=wholeCardScroll
+    bodyScroll.isScrollEnabled = !wholeCardScroll && ((layout["scrollable"] as? Bool ?? true) || intrinsicBody>result.bodyHeight+1)
+    if changed {
+      // Keep the same input views/first responder. Only scroll ownership changes.
+      view.layoutIfNeeded()
+      if wholeCardScroll {
+        bodyScroll.setContentOffset(.zero,animated:false)
+        scroll.setContentOffset(CGPoint(x:0,y:min(max(0,bodyScroll.frame.minY+oldOffset),max(0,scroll.contentSize.height-scroll.bounds.height))),animated:false)
+      } else {
+        scroll.setContentOffset(.zero,animated:false)
+        bodyScroll.setContentOffset(CGPoint(x:0,y:min(max(0,oldOffset-bodyScroll.frame.minY),max(0,bodyScroll.contentSize.height-bodyScroll.bounds.height))),animated:false)
+      }
+    }
   }
   @objc private func keyboard(_ notification:Notification) {
     guard let frame=notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else{return}
@@ -235,14 +312,15 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
   }
   private func reveal(_ input:UIView) {
     view.layoutIfNeeded()
-    var target=input.convert(input.bounds,to:scroll)
+    let viewport=wholeCardScroll ? scroll:bodyScroll
+    var target=input.convert(input.bounds,to:viewport)
     if let error=fieldErrors[ObjectIdentifier(input)],!error.isHidden {
-      let combined=target.union(error.convert(error.bounds,to:scroll))
-      if combined.height+24 <= scroll.bounds.height {target=combined}
+      let combined=target.union(error.convert(error.bounds,to:viewport))
+      if combined.height+24 <= viewport.bounds.height {target=combined}
     }
     // Large textareas may exceed the viewport; reveal their top, not the whole view.
-    target.size.height=min(target.height,max(1,scroll.bounds.height-24))
-    scroll.scrollRectToVisible(target.insetBy(dx:0,dy:-12),animated:true)
+    target.size.height=min(target.height,max(1,viewport.bounds.height-24))
+    viewport.scrollRectToVisible(target.insetBy(dx:0,dy:-12),animated:true)
   }
   func textFieldDidBeginEditing(_ textField:UITextField){reveal(textField)}
   func textViewDidBeginEditing(_ textView:UITextView){reveal(textView)}
@@ -287,5 +365,5 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
     return result
   }
   func invalidate(){finished=true;onFinish=nil;card.layer.removeAllAnimations();view.endEditing(true);NotificationCenter.default.removeObserver(self)}
-  func animateIn(completion:@escaping()->Void){view.layoutIfNeeded();OverlayStyleV2.animate(card,style:OverlayStyleV2.group(d.theme,"animation"),completion:completion)}
+  func animateIn(completion:@escaping()->Void){view.setNeedsLayout();view.layoutIfNeeded();view.layoutIfNeeded();OverlayStyleV2.animate(card,style:OverlayStyleV2.group(d.theme,"animation"),completion:completion)}
 }

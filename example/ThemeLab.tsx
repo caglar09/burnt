@@ -119,11 +119,12 @@ export default function ThemeLab({onExit}:{onExit:()=>void}){
     <Button title="Localized / RTL text" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("localized")}/>
     <Button title="Prompt fields" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("prompt")}/>
     <Text style={[styles.heading,{marginTop:16}]}>Scroll & keyboard</Text>
-    <Text style={styles.small}>Use Theme to change max height, layout and scrollable. Verify the END markers and final actions.</Text>
+    <Text style={styles.small}>Header and actions stay fixed; scroll the body to the END markers. For tiny heights / large actions the whole card scrolls instead.</Text>
     <Button title="12 fields / long form" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("long-prompt")}/>
     <Button title="All six keyboard types" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("all-keyboards")}/>
     <Button title="Long textarea / nested scroll" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("long-textarea")}/>
     <Button title="Validation / scroll to first error" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("required-last")}/>
+    <Button title="8 actions / constrained height fallback" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("fixed-chrome-stress")}/>
     <Button title="Prompt + toast after 1.2s" disabled={busy||!capabilities.dialogHandles||!capabilities.toastBanner} onPress={()=>showDialog("prompt",true)}/>
     <Text style={[styles.heading,{marginTop:16}]}>Toasts</Text>
     <Button title="Show toast" disabled={busy||!capabilities.toastBanner} onPress={()=>showToast()}/>

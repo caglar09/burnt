@@ -35,17 +35,83 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
   val dialog=Dialog(activity)
   private val card=LinearLayout(activity)
   private val fieldErrors=mutableMapOf<EditText,TextView>()
+  private val body=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL}
+  private val headerRegion=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL}
+  private val buttons=LinearLayout(activity)
+  private val bodyScroll=ScrollView(activity).apply{
+    isFillViewport=false;isVerticalScrollBarEnabled=true
+    addView(body,FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT))
+  }
+  private var wholeCardScroll=false
   private val scroll=object:ScrollView(activity){
     override fun onMeasure(widthMeasureSpec:Int,heightMeasureSpec:Int){
       val mode=View.MeasureSpec.getMode(heightMeasureSpec)
       val available=View.MeasureSpec.getSize(heightMeasureSpec).coerceAtLeast(1)
-      val constrained=if(mode==View.MeasureSpec.UNSPECIFIED)heightMeasureSpec else {
-        val cap=s.width(activity,surface.opt("maxHeight"),available,available/activity.resources.displayMetrics.density.toDouble())
-        View.MeasureSpec.makeMeasureSpec(cap,View.MeasureSpec.AT_MOST)
+      val cap=if(mode==View.MeasureSpec.UNSPECIFIED)Int.MAX_VALUE/4 else
+        s.width(activity,surface.opt("maxHeight"),available,available/activity.resources.displayMetrics.density.toDouble())
+      val inner=(View.MeasureSpec.getSize(widthMeasureSpec)-card.paddingLeft-card.paddingRight).coerceAtLeast(1)
+      configureActions(inner)
+      val widthSpec=View.MeasureSpec.makeMeasureSpec(inner,View.MeasureSpec.EXACTLY)
+      val unbounded=View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED)
+      fun natural(view:View):Int{
+        view.measure(widthSpec,unbounded)
+        val p=view.layoutParams as? LinearLayout.LayoutParams
+        return view.measuredHeight+(p?.topMargin?:0)+(p?.bottomMargin?:0)
       }
-      super.onMeasure(widthMeasureSpec,constrained)
+      var fixed=card.paddingTop+card.paddingBottom
+      for(i in 0 until card.childCount){
+        val child=card.getChildAt(i)
+        if(child.visibility==View.GONE)continue
+        if(child===bodyScroll){
+          val p=child.layoutParams as LinearLayout.LayoutParams
+          fixed+=p.topMargin+p.bottomMargin
+        }else fixed+=natural(child)
+      }
+      val hasBody=bodyScroll.parent===card
+      if(hasBody)body.measure(widthSpec,unbounded)
+      val result=DialogViewportV2.resolve(cap,fixed,if(hasBody)body.measuredHeight else 0,dp(44.0))
+      val changed=wholeCardScroll!=result.wholeCardScroll
+      val oldOffset=if(wholeCardScroll)scrollY else bodyScroll.scrollY
+      wholeCardScroll=result.wholeCardScroll
+      if(hasBody){
+        val p=bodyScroll.layoutParams as LinearLayout.LayoutParams
+        if(p.height!=result.bodyHeight){p.height=result.bodyHeight;bodyScroll.forceLayout()}
+      }
+      isVerticalScrollBarEnabled=wholeCardScroll
+      bodyScroll.isVerticalScrollBarEnabled=!wholeCardScroll
+      super.onMeasure(widthMeasureSpec,View.MeasureSpec.makeMeasureSpec(result.height,View.MeasureSpec.EXACTLY))
+      if(changed)post{
+        if(finished||wholeCardScroll!=result.wholeCardScroll)return@post
+        if(wholeCardScroll){
+          bodyScroll.scrollTo(0,0);scrollTo(0,(bodyScroll.top+oldOffset).coerceAtLeast(0))
+        }else{
+          scrollTo(0,0);bodyScroll.scrollTo(0,(oldOffset-bodyScroll.top).coerceAtLeast(0))
+        }
+        fields.firstOrNull{it.second.hasFocus()}?.second?.let{reveal(it)}
+      }
     }
-  }.apply{isFillViewport=false;isVerticalScrollBarEnabled=true}
+  }.apply{isFillViewport=false;isVerticalScrollBarEnabled=false}
+  private fun configureActions(inner:Int){
+    val count=buttons.childCount
+    if(count==0)return
+    val gap=dp(s.number(actionsStyle.opt("gap"),8.0,max=512.0))
+    val mode=s.text(actionsStyle,"layout")?:"auto"
+    val fits=(inner-gap*(count-1))/count>=dp(112.0)&&activity.resources.configuration.fontScale<1.5f
+    val row=mode!="column"&&fits&&(mode=="row"||count<=2)
+    val orientation=if(row)LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+    if(buttons.orientation==orientation)return
+    buttons.orientation=orientation
+    for(i in 0 until count){
+      val child=buttons.getChildAt(i)
+      val p=child.layoutParams as LinearLayout.LayoutParams
+      p.width=if(row)0 else ViewGroup.LayoutParams.MATCH_PARENT
+      p.weight=if(row)1f else 0f
+      p.marginStart=if(row&&i>0)gap else 0
+      p.topMargin=if(!row&&i>0)gap else 0
+      child.forceLayout()
+    }
+    buttons.forceLayout()
+  }
   private fun dp(n:Double)=s.dp(activity,n)
   private fun group(value:JSONObject,key:String)=s.group(value,key)
   private fun values(key:String):List<JSONObject>{val a=d.options.optJSONArray(key)?:return emptyList();return (0 until a.length()).mapNotNull{a.optJSONObject(it)}}
@@ -68,12 +134,12 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
     val header=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL}
     val texts=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL}
     val headerStyle=group(d.theme,"header")
-    for(key in listOf("title","message")){
+    for(key in listOf("title")){
       val value=s.text(d.options,key)?.takeIf{it.isNotBlank()}?:continue
       val style=group(typography,key)
       val label=s.label(activity,value,style,if(key=="title")20.0 else 16.0)
       if(key=="title"&&Build.VERSION.SDK_INT>=28)label.isAccessibilityHeading=true
-      append(texts,label,dp(s.number(headerStyle.opt("spacing"),8.0,max=512.0)))
+      append(texts,label,0)
     }
     val iconStyle=group(d.theme,"icon")
     val icon=s.icon(activity,d.options,iconStyle)
@@ -94,13 +160,20 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
         val n=dp(s.number(iconStyle.opt("size"),32.0,1.0,512.0))
         header.addView(icon,LinearLayout.LayoutParams(n,n).apply{gravity=Gravity.CENTER_HORIZONTAL;bottomMargin=dp(8.0)})
       }
-      append(header,texts,0)
+      if(texts.childCount>0)append(header,texts,0)
     }
-    append(card,header)
-    val separator=group(headerStyle,"separator")
-    if(separator.optBoolean("visible"))append(card,View(activity).apply{setBackgroundColor(s.color(separator.opt("color"),Color.LTGRAY));layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(s.number(separator.opt("width"),1.0,max=32.0)))})
+    if(header.childCount>0){
+      val separator=group(headerStyle,"separator")
+      append(headerRegion,header,if(separator.optBoolean("visible"))dp(s.number(layout.opt("spacing"),12.0,max=512.0)) else 0)
+      if(separator.optBoolean("visible"))append(headerRegion,View(activity).apply{
+        setBackgroundColor(s.color(separator.opt("color"),Color.LTGRAY))
+        layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(s.number(separator.opt("width"),1.0,max=32.0)))
+      },0)
+      append(card,headerRegion)
+    }
+    s.text(d.options,"message")?.takeIf{it.isNotBlank()}?.let{append(body,s.label(activity,it,group(typography,"message"),16.0))}
     for(f in values("fields")){
-      s.text(f,"label")?.let{append(card,s.label(activity,it,group(typography,"field")))}
+      s.text(f,"label")?.let{append(body,s.label(activity,it,group(typography,"field")))}
       val multiline=s.text(f,"type")=="textarea"
       val input=EditText(activity)
       val keyboard=when(s.text(f,"keyboardType")){
@@ -154,11 +227,14 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
         }
       })
       val error=s.label(activity,"",group(typography,"error"),14.0,Color.RED).apply{visibility=View.GONE;accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE}
-      fieldErrors[input]=error;append(card,error)
-      fields.add(f to input);append(card,input)
+      fieldErrors[input]=error;append(body,error)
+      fields.add(f to input);append(body,input)
       input.setOnFocusChangeListener { _,focused -> if(focused)input.post{reveal(input)} }
     }
-    val buttons=LinearLayout(activity)
+    if(body.childCount>0){
+      (body.getChildAt(body.childCount-1).layoutParams as LinearLayout.LayoutParams).bottomMargin=0
+      append(card,bodyScroll)
+    }
     val actions=values("actions")
     val available=activity.resources.displayMetrics.widthPixels-dp(32.0)
     val width=minOf(s.width(activity,surface.opt("width"),available.coerceAtLeast(1),360.0),s.width(activity,surface.opt("maxWidth"),available.coerceAtLeast(1),440.0))
@@ -205,7 +281,7 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
     }
     append(card,buttons,0)
     scroll.addView(card)
-    // Entire card scrolls when height is constrained; footer remains reachable.
+    // Normal: header/footer stay pinned; outer scroll only takes over in constrained heights.
     val back=d.options.optBoolean("dismissOnBack",true);val backdrop=d.options.optBoolean("dismissOnBackdrop",false)
     val b=group(d.theme,"backdrop")
     val color=s.color(b.opt("color"),Color.BLACK)
@@ -239,8 +315,15 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
     return dialog
   }
   private fun reveal(input:EditText){
+    if(finished)return
+    val viewport=if(wholeCardScroll)scroll else bodyScroll
+    if(viewport.height<=0)return
     val extra=(fieldErrors[input]?.takeIf{it.visibility==View.VISIBLE}?.height?:0)+dp(12.0)
-    input.requestRectangleOnScreen(android.graphics.Rect(0,-extra,input.width,minOf(input.height,(scroll.height-dp(24.0)).coerceAtLeast(1))),false)
+    val top=input.scrollY-extra
+    val rect=android.graphics.Rect(input.scrollX,top,input.scrollX+input.width,top+minOf(input.height+extra+dp(12.0),(viewport.height-dp(8.0)).coerceAtLeast(1)))
+    viewport.offsetDescendantRectToMyCoords(input,rect)
+    if(rect.top<viewport.scrollY)viewport.smoothScrollTo(0,rect.top.coerceAtLeast(0))
+    else if(rect.bottom>viewport.scrollY+viewport.height)viewport.smoothScrollTo(0,(rect.bottom-viewport.height).coerceAtLeast(0))
   }
   fun snapshotValues():Map<String,String> = fields.mapNotNull{(field,input)->
     s.text(field,"id")?.let{it to s.truncate(input.text.toString(),(field.opt("maxLength") as? Number)?.toInt()?.coerceIn(1,16384)?:16384)}

@@ -66,3 +66,5 @@ Golden normalized payloads shared between JS and native fixtures; merge preceden
 Part 04: shared native style helpers parse alpha-last colors, pt/dp widths, padding, system/bundled fonts and assets, reduced-motion entrance animation. Native dialog renderer uses these groups; whole-card scroll fallback for constrained height, Android API <26 uses system font. See PART_04_VERIFICATION.md for unverified and partial tokens/behaviors.
 
 Part 05: native banner/pill style groups consumed. Pill fully rounds based on measured height; banner uses surface radius. maxLines caps title/message separately; Android shadow approximated by elevation with platform color support, not exact offset/opacity parity. See PART_05_VERIFICATION.md for native limitations and visual tests.
+
+ADR-039: custom dialog default pins icon/title/separator and action footer, with message and fields in the body viewport. If available height cannot accommodate fixed chrome plus min(body intrinsic height,44pt/dp), outer whole-card scrolling guarantees reachable controls. No new token; scrollable:false cannot hide overflow. Watermark/leading placement is in the header. Legacy APIs unchanged.
