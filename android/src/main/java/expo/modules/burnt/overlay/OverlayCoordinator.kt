@@ -39,7 +39,7 @@ class OverlayCoordinator : Application.ActivityLifecycleCallbacks {
     if (current != null) {
       when (options.queuePolicy) {
         DialogPolicy.reject -> {
-          promise.reject("ERR_DIALOG_ACTIVE", "A dialog is already displayed.", null)
+          promise.reject("ERR_DIALOG_ACTIVE", "A dialog is already displayed.")
           return
         }
         DialogPolicy.replace -> {
