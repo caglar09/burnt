@@ -3,3 +3,6 @@ node_modules/
 android/
 ios/
 burnt-local.tgz
+
+.lab-resource-cache/
+__pycache__/

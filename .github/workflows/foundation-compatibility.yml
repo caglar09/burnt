@@ -50,6 +50,8 @@ jobs:
       - name: Generate native fixture
         working-directory: fixtures/foundation-expo
         run: npx --no-install expo prebuild --clean --platform ${{ matrix.platform }} --no-install
+      - name: Install generic Theme Lab resources
+        run: python3 fixtures/foundation-expo/resources/install.py --platform ${{ matrix.platform }}
       - name: Android debug and release
         if: matrix.platform == 'android'
         working-directory: fixtures/foundation-expo/android
