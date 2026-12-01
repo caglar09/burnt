@@ -112,3 +112,6 @@ Part / status / commit / changes / tests actually run / evidence / blockers / de
 
 ## Behavior Lab (maintainer-approved Part 07 UX follow-up)
 - Replace shared overlay control panel with 24 guided scenarios, seven categories plus Diagnostics, fixed per-scenario options, root/modal/nested hosts, event/result assertions, explicit manual observation, session timeout/cancellation/reset, metadata-only report. Expected rejection tests check codes without fabricating success. CHECK is not PASS until manual observation. Results are in-memory for a visit; no native/package changes. Source and mocked scenario tests added; CI and actual emulator/device evidence pending. No Part 08, merge or release; G1/G2 open.
+
+## README showcase (maintainer request)
+- Documentation-only refresh of the public README: native v2 features, illustrative SVG artwork (not screenshots), typed API examples, theme precedence, coordinator/lifecycle, single Playground setup, legacy demos/attribution and linked verification evidence. No runtime, dependency, package version or release change. At 7457c54 JS build, 45/45 Jest tests and example typecheck PASS (run 46745757055); Android smoke PASS (46745757182); iOS smoke queued at inspection. At fb105ae mirrored renderer policy tests, Swift/Kotlin lane tests and Android SDK host compile PASS; UIKit queued. Device and release gates remain open.
