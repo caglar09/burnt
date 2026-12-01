@@ -109,9 +109,9 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
       input.hint=s.text(f,"placeholder");input.setHintTextColor(s.color(group(typography,"placeholder").opt("color"),Color.GRAY))
       identify(input,f)
       if(input.contentDescription==null)input.contentDescription=s.text(f,"label")?:s.text(f,"placeholder")
-      val max=(f.opt("maxLength") as? Number)?.toInt()?.coerceIn(1,16384)
-      input.setText(s.truncate(s.text(f,"value")?:"",max?:16384))
-      if(max!=null)input.addTextChangedListener(object:TextWatcher{
+      val max=(f.opt("maxLength") as? Number)?.toInt()?.coerceIn(1,16384)?:16384
+      input.setText(s.truncate(s.text(f,"value")?:"",max))
+      input.addTextChangedListener(object:TextWatcher{
         private var changing=false
         override fun beforeTextChanged(v:CharSequence?,start:Int,count:Int,after:Int){}
         override fun onTextChanged(v:CharSequence?,start:Int,before:Int,count:Int){}
@@ -203,6 +203,10 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
     }
     return dialog
   }
+  fun snapshotValues():Map<String,String> = fields.mapNotNull{(field,input)->
+    s.text(field,"id")?.let{it to s.truncate(input.text.toString(),(field.opt("maxLength") as? Number)?.toInt()?.coerceIn(1,16384)?:16384)}
+  }.toMap()
+  fun invalidate(){finished=true;card.animate().cancel();dialog.setOnCancelListener(null);dialog.setOnDismissListener(null)}
   fun animateIn(completion:()->Unit)=s.animate(card,group(d.theme,"animation"),completion=completion)
   private fun end(reason:String,result:Map<String,Any>?){if(finished)return;finished=true;finish(reason,result)}
 }

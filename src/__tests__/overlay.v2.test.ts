@@ -85,6 +85,42 @@ describe("v2 handle/event transport",()=>{
     h.emit("toast",handle,{state:"hidden",reason:"swipe",sequence:2});
     await expect(handle.hidden).resolves.toMatchObject({id:"notice",instanceId:handle.instanceId,reason:"swipe"});
   });
+  it("accepts alternating suspend/resume only, and preserves shown/terminal identity",async()=>{
+    const h=harness(), listener=jest.fn();
+    h.client.listen("toast",listener);
+    const handle=h.client.showToast({title:"Resume",duration:0,lifecycle:"resume"});
+    h.emit("toast",handle,{state:"suspended",sequence:1});
+    h.emit("toast",handle,{state:"shown",sequence:2});
+    await handle.shown;
+    h.emit("toast",handle,{state:"resumed",sequence:3});
+    h.emit("toast",handle,{state:"suspended",sequence:4,reason:"lifecycle"});
+    h.emit("toast",handle,{state:"suspended",sequence:5});
+    h.emit("toast",handle,{state:"resumed",sequence:6});
+    h.emit("toast",handle,{state:"shown",sequence:7});
+    h.emit("toast",handle,{state:"hidden",sequence:8,reason:"programmatic"});
+    await expect(handle.hidden).resolves.toMatchObject({sequence:8});
+    expect(listener.mock.calls.map(c=>c[0].state)).toEqual(["shown","suspended","resumed","hidden"]);
+  });
+  it("dedupes concurrent exact-instance dismiss and retries rejected command",async()=>{
+    const h=harness(),handle=h.client.showToast({title:"Test"});
+    h.invoke.mockRejectedValueOnce(new Error("busy"));
+    await expect(handle.dismiss()).rejects.toThrow("busy");
+    await Promise.all([handle.dismiss(),handle.dismiss(),handle.dismiss()]);
+    expect(h.invoke.mock.calls.filter(c=>c[0]==="dismissToastV2")).toHaveLength(2);
+    h.emit("toast",handle,{state:"hidden",sequence:1,reason:"programmatic"});
+    await handle.hidden;
+  });
+  it("serializes reentrant native delivery before later listener callbacks",async()=>{
+    const h=harness(),seen:string[]=[];
+    const handle=h.client.showToast({title:"Test"});
+    h.client.listen("toast",event=>{
+      if(event.state==="shown")h.emit("toast",handle,{state:"hidden",sequence:2,reason:"tap"});
+    });
+    h.client.listen("toast",event=>seen.push(event.state));
+    h.emit("toast",handle,{state:"shown",sequence:1});
+    await handle.hidden;
+    expect(seen).toEqual(["shown","hidden"]);
+  });
   it("reports a malformed identifiable terminal event instead of stranding a promise",async()=>{
     const h=harness();const handle=h.client.showDialog({title:"Test",actions:[{id:"ok",title:"OK"}]});
     h.emit("dialog",handle,{state:"hidden",sequence:1,result:{status:"dismissed",reason:"unknown"} as any});

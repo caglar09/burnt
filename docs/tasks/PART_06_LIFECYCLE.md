@@ -1,6 +1,6 @@
 # Part 06 — Lifecycle & interaction hardening
 
-Status: NOT STARTED. Depends on: 04 and 05. Read [master plan](../MASTER_PLAN.md), [architecture](../ARCHITECTURE.md), [API](../API_CONTRACT.md), [theme](../THEME_CONTRACT.md), [lifecycle](../OVERLAY_LIFECYCLE.md), [acceptance](../ACCEPTANCE_CRITERIA.md) and [state](../PROJECT_STATE.md).
+Status: IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED. Depends on: 04 and 05 (maintainer continuation authorized; G2 remains open). Read [master plan](../MASTER_PLAN.md), [architecture](../ARCHITECTURE.md), [API](../API_CONTRACT.md), [theme](../THEME_CONTRACT.md), [lifecycle](../OVERLAY_LIFECYCLE.md), [acceptance](../ACCEPTANCE_CRITERIA.md) and [state](../PROJECT_STATE.md).
 
 ## Work
 Finish state machine, per-context lifecycle and suspend/resume process-local state, owner invalidation, activity recreation/scene disconnect and memory warning. Guard stale animations/timers, settle after dismiss, idempotent handles/dismissAll, event sequences, JS runtime reload cleanup and permission/IME interruptions. Add deterministic state tests and integration stress scenarios. Re-run legacy regressions.
@@ -20,3 +20,5 @@ G2: deterministic results, coexistence and cleanup with runtime evidence.
 
 ## Handoff
 Record commit, changed files, exact commands, platform/version/device, observed results, evidence links, known limitations and next task. Mark unavailable tests NOT RUN/BLOCKED. Follow [agent instructions](../../AGENTS.md).
+
+Handoff: same-owner process-local resume, generation guards, watchdog, native/JS cleanup and tests added. See PART_06_VERIFICATION.md and observed acceptance evidence. First Android SDK compile name clash fixed; rerun required. Device/runtime tests not run. Part 07 explicitly authorized by maintainer, not a passed G2.

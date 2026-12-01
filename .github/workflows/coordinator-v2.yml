@@ -1,7 +1,7 @@
 name: Coordinator v2 contract checks
 on:
   push:
-    branches: [feat/part-03-overlay-coordinator, feat/part-04-dialog-renderer, feat/part-05-toast-renderer]
+    branches: [feat/part-03-overlay-coordinator, feat/part-04-dialog-renderer, feat/part-05-toast-renderer, feat/part-06-lifecycle, feat/part-07-theme-lab]
     paths: ['ios/Overlay/**','android/**','ios/BurntModule.swift','tests/coordinator/**','.github/workflows/coordinator-v2.yml']
   pull_request:
     paths: ['ios/Overlay/**','android/**','ios/BurntModule.swift','tests/coordinator/**','.github/workflows/coordinator-v2.yml']

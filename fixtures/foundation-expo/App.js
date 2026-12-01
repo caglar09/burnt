@@ -48,6 +48,10 @@ export default function App() {
     <Button title="Update public toast" onPress={()=>run(()=>toastHandle.current?.update({title:'Updated',message:'New message',duration:5,icon:{type:'none'},haptic:'warning',testID:'updated-toast'}))} />
     <Button title="Dismiss public toast" onPress={()=>run(()=>toastHandle.current?.dismiss())} />
     <Button title="Dismiss all public toasts" onPress={()=>run(()=>Burnt.dismissAllToasts())} />
+    <Button title="Resume dialog — type then Home, return" onPress={()=>run(()=>Burnt.showDialog({title:'Resume values probe',lifecycle:'resume',fields:[{id:'value',type:'textarea',placeholder:'Type synthetic text',maxLength:80}],actions:[{id:'cancel',title:'Cancel',role:'cancel'},{id:'ok',title:'OK'}]}).result.then(r=>r.status==='action'?{status:r.status,actionId:r.actionId}:r))} />
+    <Button title="Resume toast (10s) — Home then return" onPress={()=>run(async()=>{const h=Burnt.showToast({title:'Remaining-time probe',duration:10,lifecycle:'resume'});await h.shown;return 'shown';})} />
+    <Button title="Dismiss default dialog — Home then return" onPress={()=>run(()=>Burnt.showDialog({title:'Dismiss lifecycle probe',lifecycle:'dismiss',actions:[{id:'close',title:'Close'}]}).result)} />
+    <Button title="Stress 20 same-ID replacements" onPress={()=>run(async()=>{const handles=Array.from({length:20},(_,i)=>Burnt.showToast({id:'stress',title:'Synthetic '+i,duration:0}));await Burnt.dismissAllToasts();const settled=await Promise.allSettled(handles.map(h=>h.hidden));return {settled:settled.length,fulfilled:settled.filter(x=>x.status==='fulfilled').length};})} />
     <Button title="Legacy toast" onPress={() => run(() => Burnt.toast({title:'Legacy toast'}))} />
     <Button title="Legacy alert" onPress={() => run(() => Burnt.alert({title:'Legacy alert'}))} />
     <Button title="Dismiss legacy alerts" onPress={() => run(() => Burnt.dismissAllAlerts())} />

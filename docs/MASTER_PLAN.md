@@ -1,6 +1,6 @@
 # Burnt Native Overlay SDK — Master Plan
 
-Status: **approved scope / Parts 01–05 candidate implementation; verification pending**. Baseline: `2b5b4f9649cc6526ca809c3d2ef9ab45252b7d46` (merged interactive-dialog fork). This is a library-only initiative. All APIs below are targets unless explicitly identified as baseline.
+Status: **approved scope / Parts 01–06 candidate implementation; verification pending**. Baseline: `2b5b4f9649cc6526ca809c3d2ef9ab45252b7d46` (merged interactive-dialog fork). This is a library-only initiative. All APIs below are targets unless explicitly identified as baseline.
 
 ## Goal and scope
 Build a reusable, app-agnostic native UI overlay SDK for iOS and Android: configurable dialog and toast renderers, predictable application-window layering, native interaction and lifecycle, and measured performance. Keep existing exports and default behavior compatible. No application migration, adapters for business logic, app-specific themes/assets/fonts, customer configuration, deployment or application repositories. Web: preserve existing behavior; new native-overlay parity is out of scope. No arbitrary JSX, remote image loading, toast action buttons, or OS-wide overlay permission in this release.
@@ -49,3 +49,5 @@ Maintainer exception (2026-12-01): Part 02 development is authorized before Part
 Maintainer continuation (2026-12-01): Part 03 development authorized with earlier validation gates still open. No release or production compatibility claim; see ADR-022.
 
 Maintainer continuation (2026-12-01): Parts 04 and 05 implemented sequentially as stacked branches; actual device gates remain open, no merge/release. See ADR-027–030.
+
+Maintainer continuation (2026-12-01): Parts 06/07 authorized sequentially despite open runtime verification. G2 remains open; ADR-031–033 and PART_06_VERIFICATION.md.

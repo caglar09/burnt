@@ -76,7 +76,7 @@ class BurntModule : Module() {
         settle(promise, if(current == null) "ERR_HOST_UNAVAILABLE" else current.updateToast(id,instanceId,json))
       }
     }
-    OnDestroy { probeDestroyed = true; main.post { coordinatorV2?.dispose(); coordinatorV2 = null } }
+    OnDestroy { probeDestroyed = true; main.post { coordinatorV2?.dispose(); coordinatorV2 = null;coordinator.dispose() } }
 
 
     AsyncFunction("showDialogV2") { json: String, promise: Promise ->
@@ -106,12 +106,12 @@ class BurntModule : Module() {
       main.post { val current=coordinatorV2;settle(promise,if(current==null)"ERR_HOST_UNAVAILABLE" else current.updateToast(id,instanceId,json)) }
     }
 
-    // Candidate native custom renderers; resume remains unsupported.
+    // Candidate resume supports same-Activity, same-runtime return only.
     Function("getCapabilities") {
       mapOf(
         "apiVersion" to 2, "schemaVersion" to 2,
         "dialogTheming" to true, "dialogHandles" to true, "dialogEvents" to true,
-        "toastBanner" to true, "toastEvents" to true, "lifecycleResume" to false
+        "toastBanner" to true, "toastEvents" to true, "lifecycleResume" to true
       )
     }
 
@@ -120,21 +120,12 @@ class BurntModule : Module() {
       if (activity == null) {
         promise.resolve(mapOf("status" to "dismissed", "reason" to "lifecycle"))
       } else {
-        activity.runOnUiThread { if(coordinatorV2?.hasDialog==true)settle(promise,"ERR_DIALOG_ACTIVE") else coordinator.enqueue(activity, options, promise) }
+        activity.runOnUiThread { if(probeDestroyed)settle(promise,"ERR_HOST_UNAVAILABLE") else if(coordinatorV2?.hasDialog==true)settle(promise,"ERR_DIALOG_ACTIVE") else coordinator.enqueue(activity, options, promise) }
       }
     }
 
     AsyncFunction("dismissAllDialogsAsync") { promise: Promise ->
-      val activity = appContext.currentActivity
-      if (activity == null) {
-        coordinator.dismissAll()
-        promise.resolve(null)
-      } else {
-        activity.runOnUiThread {
-          coordinator.dismissAll()
-          promise.resolve(null)
-        }
-      }
+      main.post {coordinator.dismissAll();promise.resolve(null)}
     }
   }
 }

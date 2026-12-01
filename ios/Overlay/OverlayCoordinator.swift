@@ -3,7 +3,6 @@ import ExpoModulesCore
 
 // Kept independently of any React Native view hierarchy. All methods run on main.
 final class OverlayCoordinator {
-  static let shared = OverlayCoordinator()
 
   private final class Request {
     let options: NativeDialogOptions
@@ -26,13 +25,15 @@ final class OverlayCoordinator {
   private var overlayWindow: UIWindow?
   private weak var previousKeyWindow: UIWindow?
 
-  private init() {
+  init() {
     NotificationCenter.default.addObserver(
       self, selector: #selector(applicationDidEnterBackground),
       name: UIApplication.didEnterBackgroundNotification, object: nil
     )
   }
 
+  deinit {NotificationCenter.default.removeObserver(self)}
+  func dispose(){active=nil;pending.removeAll();removeWindow();NotificationCenter.default.removeObserver(self)}
   func enqueue(_ options: NativeDialogOptions, promise: Promise) {
     let request = Request(options, promise)
     if active != nil {
