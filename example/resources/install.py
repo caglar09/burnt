@@ -99,9 +99,9 @@ def main():
     parser.add_argument("--cache-dir",type=Path)
     args=parser.parse_args()
     app=args.app_dir.resolve()
-    # Restrict installer to the generated independent fixtures.
-    if app.name not in {"foundation-expo","BurntBare"}:
-        raise RuntimeError("Installer is restricted to the Burnt fixtures.")
+    # Restrict installer to the existing example application.
+    if app != Path(__file__).resolve().parents[1] or app.name != "example":
+        raise RuntimeError("Installer is restricted to the Burnt example.")
     cache=fetch(args.cache_dir or (app/".lab-resource-cache"))
     if args.platform=="android":android(app,cache)
     elif args.platform=="ios":ios(app,cache)

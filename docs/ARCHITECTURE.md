@@ -36,3 +36,6 @@ Parts 04/05: native CustomDialogV2/CustomToastV2 consume normalized descriptor s
 Part 06 candidate: lane-owned suspension and remaining time, per-presentation epochs, bounded watchdog, weak same-owner metadata, runtime-owned legacy iOS coordinator, renderer invalidation and input snapshots. Owner disconnect/destroy never reattaches to another host. No durable input state or automatic business replay.
 
 Part 07: isolated modern fixture Theme Lab uses public API only, typed sample builders and real native previews; no React content inside native renderer. Optional build-time resource installer restricted to generated fixture projects, no SDK runtime dependency or app-specific asset.
+
+
+> Maintainer scope update (2026-12-01): `example/` is now the only maintained example. The separate fixed-version Foundation Expo/bare fixtures and their dedicated CI were removed. Earlier fixture references/results are historical, not current commands or successful compatibility evidence. Use [example guide](../example/README.md) for current setup. Modern Expo/bare verification remains NOT RUN; G1/G2 stay open.

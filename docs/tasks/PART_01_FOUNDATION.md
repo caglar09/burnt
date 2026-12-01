@@ -22,4 +22,6 @@ G1: modern generic bare/Expo release builds and Android toast feasibility verifi
 Record commit, changed files, exact commands, platform/version/device, observed results, evidence links, known limitations and next task. Mark unavailable tests NOT RUN/BLOCKED. Follow [agent instructions](../../AGENTS.md).
 
 ## Implementation slice
-Lazy adapter lookup and missing-method error handling, AGP compatibility edits, local tarball Expo fixture and isolated Android banner probe. See project state and acceptance evidence. Exact commands in fixture README. Remaining: generate/check in lockfile, complete native integration of independent bare CLI bootstrap, CI/native debug and release builds, runtime/legacy/web checks, record actual OS/device/toolchain and decide Android host. G1 not satisfied.
+Lazy adapter lookup and missing-method error handling, AGP compatibility edits, local tarball Expo fixture and isolated Android banner probe. See project state and acceptance evidence. Historical commands retired; see ../../example/README.md. Remaining: generate/check in lockfile, complete native integration of independent bare CLI bootstrap, CI/native debug and release builds, runtime/legacy/web checks, record actual OS/device/toolchain and decide Android host. G1 not satisfied.
+
+Maintainer update: separate fixed-version fixtures removed, all maintained sample screens in `example/`. Prior modern/bare compatibility work remains unverified; see ADR-036 and [current example guide](../../example/README.md).

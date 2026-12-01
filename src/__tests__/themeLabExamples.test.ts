@@ -1,7 +1,7 @@
 import { normalizeDialog, normalizeToast } from "../v2/descriptor";
 import { configure, resolveTheme } from "../v2/theme";
-import { initialSettings, prepareThemes, dialogExample, toastExample, themes } from "../../fixtures/foundation-expo/themeLabExamples";
-import type { DialogScenario, LabSettings } from "../../fixtures/foundation-expo/themeLabExamples";
+import { initialSettings, prepareThemes, dialogExample, toastExample, themes } from "../../example/themeLabExamples";
+import type { DialogScenario, LabSettings } from "../../example/themeLabExamples";
 
 jest.mock("burnt",()=>require("../v2/theme"),{virtual:true});
 describe("Theme Lab examples",()=>{

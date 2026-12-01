@@ -171,3 +171,11 @@ No gate passes inferred from standalone tests. Candidate renderer capabilities d
 | P07 resource-source | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46720663718), source SHA 7406e3e |
 | P07 JS build and Jest | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46720664023/job/142904871974), 34/34 tests, existing non-frozen workflow |
 | P07 initial screen typecheck | FAIL / FIXED SOURCE | same JS job: legacy sample omitted id; added explicit id and preset, rerun required |
+
+## Example consolidation (ADR-036)
+| Case | Status |
+|---|---|
+| Single example source, legacy + theme + overlay examples | IMPLEMENTED CANDIDATE |
+| Example typecheck, native compile, runtime and resource linking | PENDING / NOT RUN |
+| Separate fixed-version Foundation Expo and bare fixtures | RETIRED by maintainer; no compatibility PASS |
+| Modern Expo/bare, G1/G2/G3 | OPEN |

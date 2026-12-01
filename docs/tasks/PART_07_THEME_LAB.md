@@ -21,4 +21,6 @@ Runnable independent showcase and integration docs.
 ## Handoff
 Record commit, changed files, exact commands, platform/version/device, observed results, evidence links, known limitations and next task. Mark unavailable tests NOT RUN/BLOCKED. Follow [agent instructions](../../AGENTS.md).
 
-Handoff: ThemeLab.tsx and typed example builders in modern fixture, native host/lifecycle previews, resource installer and docs/THEME_LAB_GUIDE.md, PART_07_VERIFICATION.md. Source tests and actual results recorded in acceptance. App builds/install and visual/manual cases remain open. No Part 08, merge or release.
+Handoff: ThemeLab.tsx and typed example builders in example/, native host/lifecycle previews, resource installer and docs/THEME_LAB_GUIDE.md, PART_07_VERIFICATION.md. Source tests and actual results recorded in acceptance. App builds/install and visual/manual cases remain open. No Part 08, merge or release.
+
+Maintainer update: separate fixed-version fixtures removed, all maintained sample screens in `example/`. Prior modern/bare compatibility work remains unverified; see ADR-036 and [current example guide](../../example/README.md).

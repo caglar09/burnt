@@ -72,7 +72,7 @@ non-cancel action. `maxLength` is enforced natively. Cancel actions do not valid
 
 ### Manual native acceptance suite
 
-In `example/App.tsx`, run both **Confirm Dialog** and **Prompt Dialog** directly on the screen
+In `example/`, open Legacy API examples and run both **Confirm Dialog** and **Prompt Dialog** directly on the screen
 and inside **Open Modal** (form sheet). Then verify:
 1. Dialog stays above the existing RN modal; cancelling leaves modal open.
 2. Prompt input appears, keyboard doesn't cover actions, max length and required fields work.
@@ -80,8 +80,7 @@ and inside **Open Modal** (form sheet). Then verify:
 4. Back/backdrop dismissal, programmatic dismissal and lifecycle interruption settle once.
 5. Original Burnt alerts and toasts remain visible on top of modals.
 
-**Important:** The original example uses Expo SDK 47 / RN 0.70. Upgrade its
-development environment before treating it as a modern RN compatibility test.
+**Important:** The existing example uses its own project dependency versions. Do not treat this example as modern RN compatibility evidence. See [the example guide](example/README.md).
 The extension should be built and tested with your application's actual React Native version,
 both old and new architecture, on iOS and Android devices.
 
@@ -323,10 +322,12 @@ promises, and it'll be useful then.
 ## Contribute
 
 ```sh
+yarn install
 yarn build
 cd example
-yarn
-npx expo run:ios # do this again whenever you change native code
+yarn install
+yarn ios # rebuild when native code changes
+# or: yarn android
 ```
 
 You can edit the iOS files in `ios/`, and then update the JS accordingly in
@@ -343,3 +344,5 @@ It's my first time writing Swift, and it was truly a breeze.
 ## Native Overlay SDK roadmap (fork)
 
 The next-generation native overlay work is planned in [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md). The [API contract](docs/API_CONTRACT.md) and [theme contract](docs/THEME_CONTRACT.md) describe proposed features, not currently shipped APIs. See [project state](docs/PROJECT_STATE.md) for implementation progress and [agent instructions](AGENTS.md) for contribution workflow.
+
+All maintained examples are in [`example/`](example/README.md): Theme Lab, overlay/lifecycle/queue and legacy API regression. No separate fixed-SDK fixture or prebuild required.

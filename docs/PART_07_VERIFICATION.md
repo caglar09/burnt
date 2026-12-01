@@ -10,7 +10,7 @@ Candidate implementation; not G2 or example-runtime PASS. Modern example is the 
 ## Manual matrix — NOT RUN
 | Scenario | Expected |
 |---|---|
-| Open Theme Lab from Foundation | local package capabilities, editor and preview controls accessible |
+| Open Theme Lab from example | local package capabilities, editor and preview controls accessible |
 | global/named/call + reset | actual resolved theme reflects selection; accepted snapshot unchanged |
 | 3 dialog variants, 2 toast layouts | visible native renderer with expected token changes |
 | title-less, 4 actions, long/localized/RTL, prompt | native semantics, scrolling, validation and accessibility |
@@ -24,3 +24,6 @@ Candidate implementation; not G2 or example-runtime PASS. Modern example is the 
 | local tarball modern Expo and bare RN builds | debug/release on both platforms with verified versions and resources |
 
 Record device, OS/API, architecture, app build SHA, actual observation and screenshots without synthetic input values. Theme Lab bottom-sheet host uses transparent RN Modal; not proof of third-party sheet library behavior. Source resource installer restricted to generated fixtures. No consumer-app changes. G1/G2 open; Part 08 requires separate authorization/review.
+
+
+> Maintainer scope update (2026-12-01): `example/` is now the only maintained example. The separate fixed-version Foundation Expo/bare fixtures and their dedicated CI were removed. Earlier fixture references/results are historical, not current commands or successful compatibility evidence. Use [example guide](../example/README.md) for current setup. Modern Expo/bare verification remains NOT RUN; G1/G2 stay open.

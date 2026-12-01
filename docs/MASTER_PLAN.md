@@ -53,3 +53,6 @@ Maintainer continuation (2026-12-01): Parts 04 and 05 implemented sequentially a
 Maintainer continuation (2026-12-01): Parts 06/07 authorized sequentially despite open runtime verification. G2 remains open; ADR-031–033 and PART_06_VERIFICATION.md.
 
 Part 07 candidate: modern Foundation fixture Theme Lab and integration guide added. G1/G2 open; no example runtime or release verification claim. Part 08 remains pending.
+
+
+> Maintainer scope update (2026-12-01): `example/` is now the only maintained example. The separate fixed-version Foundation Expo/bare fixtures and their dedicated CI were removed. Earlier fixture references/results are historical, not current commands or successful compatibility evidence. Use [example guide](../example/README.md) for current setup. Modern Expo/bare verification remains NOT RUN; G1/G2 stay open.

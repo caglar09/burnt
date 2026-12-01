@@ -1,8 +1,0 @@
-node_modules/
-.expo/
-android/
-ios/
-burnt-local.tgz
-
-.lab-resource-cache/
-__pycache__/

@@ -13,7 +13,7 @@ java -jar /tmp/burnt-lane.jar
 Both suites cover independent lanes, queue limits, reject/replace, exact-instance dismissal, stale callbacks, terminal event order/sequence, drain, queued expiry, duration patch/reset, persistent and timeout. CI: .github/workflows/coordinator-v2.yml. UIKit typecheck on macOS does not prove app build. Android app compilation and iOS module/Expo bridge compilation require Part 01 fixture builds.
 
 ## Native fixture
-Build fixtures/foundation-expo against the local package following its README. On the Activity/root, RN Modal and nested RN Modal panel, use the Part 03 internal probe controls. Native bridge uses versioned JSON envelope with probe-only subset, separate onCoordinatorProbeEvent; normal getCapabilities still reports v2 renderer features false. No public v2 UI capability is advertised. Probe uses fixed native placeholder controls, not Part 04/05 visuals. Record id/instance/event sequence and actual UI observation; shown means attached/layout boundary in this probe, not measured first frame.
+Build example/ using its existing dependencies and local source. Open Overlay / lifecycle / queue examples. The historical internal probes are superseded in the example by public v2 renderer controls for root, RN Modal and nested RN Modal. Native bridge uses versioned JSON envelope with probe-only subset, separate onCoordinatorProbeEvent; normal getCapabilities still reports v2 renderer features false. No public v2 UI capability is advertised. Probe uses fixed native placeholder controls, not Part 04/05 visuals. Record id/instance/event sequence and actual UI observation; shown means attached/layout boundary in this probe, not measured first frame.
 
 | Case | Expected | Actual |
 |---|---|---|
@@ -36,3 +36,6 @@ SDK_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
 kotlinc android/src/main/java/expo/modules/burnt/overlay/OverlayDescriptorV2.kt android/src/main/java/expo/modules/burnt/overlay/OverlayLaneV2.kt android/src/main/java/expo/modules/burnt/overlay/OverlayCoordinatorV2.kt -cp "$SDK_JAR" -d /tmp/burnt-android-host.jar
 ```
 Checks native API references and Kotlin host syntax, not Expo adapter or runtime behavior. UIKit host typecheck likewise excludes Expo adapter. Actual results recorded in acceptance/state docs.
+
+
+> Maintainer scope update (2026-12-01): `example/` is now the only maintained example. The separate fixed-version Foundation Expo/bare fixtures and their dedicated CI were removed. Earlier fixture references/results are historical, not current commands or successful compatibility evidence. Use [example guide](../example/README.md) for current setup. Modern Expo/bare verification remains NOT RUN; G1/G2 stay open.

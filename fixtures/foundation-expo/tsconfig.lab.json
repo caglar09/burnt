@@ -1,8 +1,0 @@
-{
-  "compilerOptions":{
-    "strict":true,"target":"ES2020","module":"commonjs","moduleResolution":"node",
-    "jsx":"react","esModuleInterop":true,"skipLibCheck":true,"noEmit":true,
-    "baseUrl":".","paths":{"burnt":["../../build/index.d.ts"]}
-  },
-  "include":["ThemeLab.tsx","themeLabExamples.ts"]
-}

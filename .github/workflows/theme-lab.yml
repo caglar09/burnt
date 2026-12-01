@@ -2,9 +2,9 @@ name: Theme Lab resource checks
 on:
   push:
     branches: [feat/part-07-theme-lab]
-    paths: ['fixtures/foundation-expo/resources/**','.github/workflows/theme-lab.yml']
+    paths: ['example/resources/**','.github/workflows/theme-lab.yml']
   pull_request:
-    paths: ['fixtures/foundation-expo/resources/**','.github/workflows/theme-lab.yml']
+    paths: ['example/resources/**','.github/workflows/theme-lab.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m py_compile fixtures/foundation-expo/resources/install.py
-      - run: ruby -c fixtures/foundation-expo/resources/link_ios.rb
-      - run: python3 fixtures/foundation-expo/resources/install.py --platform fetch-only --cache-dir /tmp/burnt-lab-resources
+      - run: python3 -m py_compile example/resources/install.py
+      - run: ruby -c example/resources/link_ios.rb
+      - run: python3 example/resources/install.py --platform fetch-only --cache-dir /tmp/burnt-lab-resources
       - name: Verify generated icon and keep XML
         run: |
           python3 - <<'PY'

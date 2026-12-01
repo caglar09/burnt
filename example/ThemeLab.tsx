@@ -132,7 +132,7 @@ export default function ThemeLab({onExit}:{onExit:()=>void}){
   return <SafeAreaView style={styles.screen}><ScrollView keyboardShouldPersistTaps="always" contentContainerStyle={styles.content}>
     <Text style={styles.title}>Burnt Theme Lab</Text>
     <Text style={styles.small}>Native v2 candidate · Theme snapshots, host scenarios, lifecycle and event metadata</Text>
-    <Button title="Back to Foundation probes" onPress={()=>void exit()}/>
+    <Button title="Back to examples" onPress={()=>void exit()}/>
     <View style={styles.panel}><Text style={styles.heading}>Capabilities</Text><Text selectable style={styles.mono}>{JSON.stringify(capabilities,null,2)}</Text>
       <Button title="Refresh capabilities" onPress={()=>setCapabilities(Burnt.getCapabilities())}/>
       <Button title="Try V2 API (older / missing native binary)" onPress={()=>void run(()=>watchToast(Burnt.showToast({title:"Capability check",duration:2})))}/>

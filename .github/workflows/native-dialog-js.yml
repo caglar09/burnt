@@ -23,6 +23,5 @@ jobs:
         run: corepack yarn build
       - name: Unit tests
         run: corepack yarn test --watch=false --runInBand
-      - name: Typecheck Theme Lab and typed examples (legacy dependency fixture)
-        if: ${{ hashFiles('fixtures/foundation-expo/tsconfig.lab.json') != '' }}
-        run: ./node_modules/.bin/tsc -p fixtures/foundation-expo/tsconfig.lab.json
+      - name: Typecheck Theme Lab and typed examples
+        run: ./node_modules/.bin/tsc -p example/tsconfig.lab.json
