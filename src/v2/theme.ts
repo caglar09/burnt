@@ -52,7 +52,7 @@ export class ThemeRegistry {
   async register<K extends ThemeKind>(kind: K, id: string, theme: DeepPartial<ThemeByKind[K]>): Promise<void> {
     checkKind(kind); identifier(id,"themeId");
     const next = freeze(validateTheme(kind,theme));
-    if (!this.named[kind].has(id) && this.named[kind].size >= 64) throw new BurntError("ERR_QUEUE_FULL","Theme registry limit reached.");
+    if (!this.named[kind].has(id) && this.named[kind].size >= 64) throw new BurntError("ERR_THEME_REGISTRY_FULL","Theme registry limit reached.");
     this.named[kind].set(id,next);
   }
   async configure(config: BurntConfig): Promise<void> {
@@ -83,7 +83,7 @@ export class ThemeRegistry {
     // Discriminated icons are atomic descriptors, not merged into another icon type.
     const layers = [defaults[kind],global.theme,named,options.theme as Dictionary || {}];
     const result = mergeThemes(...layers);
-    return freeze(validateTheme(kind,result)) as DeepReadonly<ThemeByKind[K]>;
+    return freeze(validateTheme(kind,result)) as unknown as DeepReadonly<ThemeByKind[K]>;
   }
 }
 const registry = new ThemeRegistry();

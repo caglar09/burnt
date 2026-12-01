@@ -47,3 +47,16 @@ Case ID | part | commit | host and OS | debug/release | command or steps | expec
 | P01 legacy/web | NOT RUN | No rendering intentionally changed; test results required. |
 
 G1 remains BLOCKED. No acceptance checkbox is marked complete based on source inspection alone.
+
+## Part 02 evidence
+| Case | Status | Evidence |
+|---|---|---|
+| P02 maintainer dependency exception | RECORDED | Part 01 tests deferred by maintainer; no G1 PASS or waiver. |
+| P02 theme registry/descriptor/handles | CANDIDATE IMPLEMENTED | src/v2 and typed exports; tests authored. |
+| P02 native capability | CANDIDATE IMPLEMENTED | Both modules report API 1/schema 2/custom flags false; no native build claim. |
+| P02 JS/unit/type/package | NOT RUN | Candidate workflow and commands in PART_02_VERIFICATION.md. |
+| P02 shared Swift/Kotlin envelope | NOT RUN | Native parser fixtures and test commands supplied. |
+| P02 renderer/native resource resolution | DEFERRED | Parts 03–05; descriptors only. |
+| P02 legacy/web regression | NOT RUN | Legacy contract tests retained, run actual checks. |
+
+Part 02 contract review and actual results pending. No acceptance checkbox marked complete solely from authored source.

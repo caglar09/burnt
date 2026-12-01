@@ -4,7 +4,7 @@ import { iconRule, validateTheme } from "./theme.schema";
 import { resolveTheme } from "./theme";
 import { SCHEMA_VERSION, OVERLAY_LIMITS } from "./api.types";
 import type { DialogOptionsV2, ToastOptionsV2, ToastPatch, OverlayEnvelope } from "./api.types";
-import type { ThemeKind } from "./theme.types";
+import type { ThemeKind, ThemeSelection } from "./theme.types";
 const label = string(2048), title = string(2048,true), message = string(16384), testID = string(256,true);
 const haptic = oneOf("success","warning","error","none"), lifecycle = oneOf("dismiss","resume");
 const common = {id:identifier,testID,accessibilityLabel:label,lifecycle};
@@ -28,7 +28,7 @@ export function truncateUtf16(value: string, limit: number): string {
 function envelope<K extends ThemeKind>(kind: K, input: Dictionary, instanceId: string, fallbackId: string): OverlayEnvelope<K> {
   identifier(instanceId,"instanceId"); identifier(fallbackId,"id");
   const {id = fallbackId,themeId,theme,...options} = input;
-  const resolved = resolveTheme(kind,{themeId,theme} as any);
+  const resolved = resolveTheme(kind,{themeId,theme} as ThemeSelection<K>);
   return freeze({schemaVersion:SCHEMA_VERSION,kind,id:id as string,instanceId,options,theme:resolved});
 }
 export function normalizeDialog(options: DialogOptionsV2, instanceId: string, fallbackId: string): OverlayEnvelope<"dialog"> {

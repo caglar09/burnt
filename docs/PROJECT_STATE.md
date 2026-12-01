@@ -2,12 +2,12 @@
 
 Last planning update: 2026-12-01.
 Baseline: `2b5b4f9649cc6526ca809c3d2ef9ab45252b7d46` (master after PR #1 merge).
-Scope: Burnt library only. Part 01 implementation in progress; no consuming-app changes.
+Scope: Burnt library only. Part 01/02 implementation in progress; no consuming-app changes.
 
 | Part | Status | Evidence |
 |---|---|---|
 | 01 Foundation | BLOCKED / IN PROGRESS | Compatibility slice, fixture and probe authored; native/JS gate not verified |
-| 02 Theme engine | NOT STARTED | Proposed contract docs |
+| 02 Theme engine | IMPLEMENTED CANDIDATE / VERIFICATION PENDING | Typed v2 registry, validation, descriptors, capability and handle transport; native renderer unsupported |
 | 03 Coordinator | NOT STARTED | Existing fork coordinator is baseline only |
 | 04 Dialog renderer | NOT STARTED | Existing basic dialogs are baseline only |
 | 05 Toast renderer | NOT STARTED | Legacy paths only |
@@ -15,7 +15,7 @@ Scope: Burnt library only. Part 01 implementation in progress; no consuming-app 
 | 07 Theme Lab | NOT STARTED | Legacy example only |
 | 08 Release | NOT STARTED | No modern release/performance evidence |
 
-Current focus: Part 01 on feat/part-01-foundation. Do not begin dependent parts until gate evidence is recorded. Previous PR #1 native smoke result applies only to prior environment.
+Current focus: Part 02 on feat/part-02-theme-engine, stacked on feat/part-01-foundation. Maintainer explicitly deferred Part 01 tests and authorized Part 02 work. G1 is not passed; no merge/release or Part 03 authorization implied. Previous PR #1 native smoke result applies only to prior environment.
 
 ## Open issues / decisions
 - Select exact supported RN/Expo versions and bridge strategy after compatibility spike.
@@ -31,4 +31,10 @@ Part / status / commit / changes / tests actually run / evidence / blockers / de
 - Baseline inspected at 0c20e6dd59fb6d0fd2c412e1988aecbec31df7bf. Candidate SDK 55.0.32 / RN 0.83.10 / Core 55.0.27; retain Expo adapter pending evidence.
 - Lazy native resolution, missing-method guard, fallback method names and AGP namespace/publishing compatibility edits. Legacy rendering preserved by intent, not yet regression-tested.
 - Local tarball Expo fixture and isolated Android public Dialog probe added; bare bootstrap and modern CI definitions added subsequently; native wiring, generated lockfile, CI results and hardware checks still pending.
-- Local environment: Node 22.16.0/npm 10.9.2; GitHub DNS resolution failed for git ls-remote, npm registry unavailable. Dependency install, TS/Jest, iOS/Android build and runtime NOT RUN. Do not merge or advance Part 02 until G1 passes.
+- Local environment: Node 22.16.0/npm 10.9.2; GitHub DNS resolution failed for git ls-remote, npm registry unavailable. Dependency install, TS/Jest, iOS/Android build and runtime NOT RUN. Original gate remains open; maintainer exception authorizes Part 02 development only.
+
+## Part 02 handoff (2026-12-01)
+- Base e3ff18630b97ee6eb82db4e205688a5845ef9009; feature branch feat/part-02-theme-engine.
+- v2 theme registry, strict token validation, normalized descriptor contracts, capability-safe transport, exact-instance handle/event abstraction, shared fixture JSON, Swift/Kotlin envelope parser and test sources, typed public exports and legacy wrapper routing added. Native v2 capability flags false (apiVersion 1), no renderer/coordinator changes.
+- Tests: src/__tests__/theme.v2.test.ts, overlay.v2.test.ts, shared fixture JSON, tests/contracts/main.swift, Android OverlayDescriptorV2Test.kt. Candidate CI .github/workflows/v2-contract.yml; full dependency install/build, Jest and native application/runtime checks require actual evidence. Local git ls-remote failed DNS; no package install claim. 
+- Remaining: run Part 01 deferred tests, run Part 02 contract tests and package build, review native descriptor conversion/candidate decisions. Native rendering and resource lookup intentionally deferred. Do not mark either gate PASS without evidence.

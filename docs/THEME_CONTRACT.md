@@ -1,9 +1,9 @@
-# Generic theme contract (proposed)
+# Generic theme contract (v2 candidate, Part 02)
 
 The same JSON-compatible contract is accepted by both platforms. No consumer names, assets, or business themes in Burnt. Keep built-in default appearance and locale-neutral configuration; callers inject localized labels and validation strings. Legacy fallback labels remain backward compatible; document them and allow overrides.
 
 ## Registry and merge
-Merge immutable snapshots: built-in defaults -> global kind theme -> named theme -> per-call override. Register named dialog/toast themes once, allow atomic replacement; future requests see new versions, existing queued/visible requests retain snapshot unless explicitly updated. Unknown theme id is a typed error. Deep merge plain objects only, arrays replaced (not concatenated), undefined omitted, null only resets explicitly nullable tokens. Validate finite numbers, bounds, known enums, colors and allowed keys; ignore or report unknown keys by documented policy. No functions, React nodes, remote resources or prototype pollution keys in descriptors. Configuration readiness must be awaitable before native requests; avoid races on startup.
+Merge immutable snapshots: built-in defaults -> global kind theme -> named theme -> per-call override. Register named dialog/toast themes once, allow atomic replacement; future requests see new versions, existing queued/visible requests retain snapshot unless explicitly updated. Unknown theme id is a typed error. Deep merge plain objects only, arrays replaced (not concatenated), undefined omitted, null only clears explicitly nullable tokens. Validate finite numbers, bounds, known enums, colors and allowed keys; reject unknown keys. No functions, React nodes, remote resources or prototype pollution keys in descriptors. Configuration readiness must be awaitable before native requests; avoid races on startup.
 
 ```ts
 type BurntIcon =
@@ -16,7 +16,7 @@ type AssetIcon = {
 };
 type BurntTextStyle = {
  font?: { ios?: { family: string }; android?: { resource: string }; fallback?: 'system' };
- fontSize?: number; fontWeight?: string; color?: string;
+ fontSize?: number; fontWeight?: 'normal' | 'bold' | '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900'; color?: string;
  lineHeight?: number; numberOfLines?: number; alignment?: 'start' | 'center' | 'end';
 };
 type Insets = number | { top?: number; right?: number; bottom?: number; left?: number };
@@ -43,7 +43,7 @@ Keep role (default/cancel/destructive) separate from appearance (arbitrary regis
 ## Toast tokens
 | Group | Target tokens |
 |---|---|
-| layout | native/pill/banner; position top/bottom; safe-area offset; width/maxWidth |
+| layout | pill/banner (legacy native path separate); position top/bottom; safe-area offset; width/maxWidth |
 | surface | backgroundColor, cornerRadius, padding, border, shadow |
 | typography | titleStyle, messageStyle, maxLines, wrap, truncation policy |
 | icon | descriptor, size, tint |
@@ -54,3 +54,11 @@ Defaults may differ by platform only where documented. Semantic parity is requir
 
 ## Contract tests
 Golden normalized payloads shared between JS and native fixtures; merge precedence, snapshots, null/undefined, arrays, color parsing (document hex format/alpha), invalid units/limits, missing assets, resource shrink, font fallback, large font, RTL-safe layout, theme updates and legacy default rendering. Part 02 finalizes precise schemas and records decisions; later parts may not introduce unreviewed tokens.
+
+## Implemented rules and limits
+- configure({dialog:{theme,themeId},toast:{theme,themeId}}) merges the specified global patch, atomically across both kinds; omitted keys leave prior state. theme:null clears global overrides; themeId:null clears default named selection. Named theme IDs must already exist. registerTheme atomically replaces full registered definition; max 64 per kind, ERR_THEME_REGISTRY_FULL on a new ID above limit. All IDs are 1–80 ASCII identifier characters [A-Za-z0-9][A-Za-z0-9_.:-]*, reserved prototype keys excluded.
+- resolveTheme(kind,{themeId,theme}) returns deep-frozen independent snapshot; themeId:null opts out of global named selection for this request. Unknown theme ID -> ERR_UNKNOWN_THEME. No native call is needed to configure/register/resolve.
+- Plain enumerable own data properties only; undefined omitted, nonplain values, accessors, symbols, unknown keys, functions and prototype pollution keys rejected. Arrays replace, not concatenate. Icon descriptor is an atomic discriminated value (including fallback); insets number vs object replaces incompatible shape. Explicit nullable font/descriptor/borderColor clear customization; other null invalid.
+- Color canonical #RRGGBB or #RRGGBBAA (alpha last, uppercase). No named/dynamic platform colors in v2; legacy color handling unchanged. Width 1–4096 logical units, full, or 0–100% exclusive zero, up to two decimal places. Insets/radius/spacing 0–512, opacity 0–1, border 0–32, font size 1–128, lineHeight 1–256, icon size 1–512. Animation duration milliseconds 0–2000; toast duration seconds. Interactive minHeight >=44 with Android renderer required to enforce at least 48dp.
+- Assets require at least one platform ID; iOS bundle name (not URL/path), Android lowercase resource identifier. Font descriptor requires a platform font and defaults to system fallback; SF symbol fallback is an asset or no icon. These are validated references, not a claim of successful native lookup.
+- Built-in custom defaults are fixed generic light dialog and dark banner snapshots in src/v2/theme.ts, distinct from legacy visuals. Named action appearance map max 32 keys; built-in default/cancel/destructive/warning always available after merge. Exact token names/bounds in src/v2/theme.types.ts and theme.schema.ts. Golden shared payloads in src/v2/__fixtures__. No consuming-app assets or themes.

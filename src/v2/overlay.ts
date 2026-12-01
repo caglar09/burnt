@@ -1,6 +1,7 @@
 import nativeTransport from "./transport";
 import type { OverlayTransport } from "./transport.types";
 import { BurntError, invalid } from "./errors";
+import type { BurntErrorCode } from "./errors";
 import { identifier, plain } from "./validation";
 import { normalizeDialog, normalizeToast, normalizeToastPatch } from "./descriptor";
 import { OVERLAY_LIMITS } from "./api.types";
@@ -20,6 +21,7 @@ type Lane = {entries:Map<string,Entry>;listeners:Set<(event:OverlayEvent)=>void>
 const lane = (): Lane => ({entries:new Map(),listeners:new Set()});
 const reasons = ["backdrop","back","programmatic","replaced","lifecycle","timeout","tap","swipe","overflow","expired","hostLost"];
 const states = ["shown","hidden","failed","suspended","resumed"];
+const errorCodes: readonly BurntErrorCode[] = ["ERR_NATIVE_UNAVAILABLE","ERR_UNSUPPORTED_CAPABILITY","ERR_INVALID_OPTIONS","ERR_UNKNOWN_THEME","ERR_THEME_REGISTRY_FULL","ERR_DIALOG_ACTIVE","ERR_HOST_UNAVAILABLE","ERR_QUEUE_FULL","ERR_NOT_SHOWN","ERR_NATIVE_PROTOCOL"];
 function parseEvent(raw: unknown): OverlayEvent | null {
   try {
     const v = plain(raw,"event");
@@ -48,6 +50,7 @@ function parseEvent(raw: unknown): OverlayEvent | null {
 }
 function serialize(value: unknown): string {
   const json = JSON.stringify(value);
+  if(typeof json!=="string") invalid("payload");
   let bytes = 0;
   for (let i=0;i<json.length;i++) {
     const c=json.charCodeAt(i);
@@ -97,7 +100,15 @@ export class OverlayClient {
   }
   private onEvent(kind:ThemeKind,raw:unknown) {
     const event=parseEvent(raw);
-    if(!event) return;
+    if(!event) {
+      // A recognizable but malformed terminal event must not strand its handle.
+      try {
+        const value=plain(raw,"event");
+        const e=this.lanes[kind].entries.get(value.instanceId as string);
+        if(e&&e.id===value.id&&(value.state==="hidden"||value.state==="failed")&&typeof value.sequence==="number"&&Number.isSafeInteger(value.sequence)&&value.sequence>e.last) this.terminate(e,protocolError());
+      } catch {/* unidentifiable event */}
+      return;
+    }
     const lane=this.lanes[kind],e=lane.entries.get(event.instanceId);
     if(!e||e.id!==event.id||event.sequence<=e.last||e.terminal) return;
     if(event.state==="shown"&&e.visible) return;
@@ -105,7 +116,7 @@ export class OverlayClient {
     e.last=event.sequence;
     if(event.state==="shown") {e.visible=true;e.shown.resolve(undefined);}
     else if(event.state==="failed") {
-      this.terminate(e,new BurntError("ERR_NATIVE_PROTOCOL","Native overlay reported failure."));
+      this.terminate(e,new BurntError(errorCodes.includes(event.code as BurntErrorCode)?event.code as BurntErrorCode:"ERR_NATIVE_PROTOCOL","Native overlay reported failure."));
     } else if(event.state==="hidden") {
       if(kind==="dialog"&&!event.result) this.terminate(e,protocolError());
       else if(kind==="toast"&&!event.reason) this.terminate(e,protocolError());
