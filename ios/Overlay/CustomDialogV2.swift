@@ -214,7 +214,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
     view.setNeedsLayout();view.layoutIfNeeded()
     if let input=fields.first(where:{$0.1.isFirstResponder})?.1 {scroll.scrollRectToVisible(input.convert(input.bounds,to:scroll).insetBy(dx:0,dy:-12),animated:true)}
   }
-  private func limit(_ input:UIView)->Int? {fields.first(where:{$0.1===input})?.0["maxLength"] as? Int}
+  private func limit(_ input:UIView)->Int? {fields.first(where:{$0.1===input})?.0["maxLength"] as? Int ?? 16384}
   @objc private func textChanged(_ input:UITextField) {guard input.markedTextRange==nil,let max=limit(input) else{return};let value=input.text ?? "";if value.utf16.count>max{input.text=OverlayStyleV2.truncate(value,limit:max)}}
   func textViewDidChange(_ input:UITextView){placeholders[ObjectIdentifier(input)]?.isHidden = !input.text.isEmpty;guard input.markedTextRange==nil,let max=limit(input) else{return};if input.text.utf16.count>max{input.text=OverlayStyleV2.truncate(input.text,limit:max)}}
   @objc private func actionTap(_ sender:UIButton) {
@@ -225,7 +225,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
       if let text=input as? UITextField,text.markedTextRange != nil{return}
       if let text=input as? UITextView,text.markedTextRange != nil{return}
       var value=(input as? UITextField)?.text ?? (input as? UITextView)?.text ?? ""
-      if let max=field["maxLength"] as? Int {value=OverlayStyleV2.truncate(value,limit:max)}
+      value=OverlayStyleV2.truncate(value,limit:field["maxLength"] as? Int ?? 16384)
       if (a["validatesFields"] as? Bool ?? (a["role"] as? String != "cancel")),field["required"] as? Bool == true,value.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
         let message=field["validationMessage"] as? String ?? fieldStyle["validationMessage"] as? String ?? "Please complete all required fields."
         error.attributedText=OverlayStyleV2.attributed(message,OverlayStyleV2.group(typography,"error"),fallback:.systemRed,traits:traitCollection)
@@ -239,5 +239,16 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
   @objc private func backdropTap(){if d.options["dismissOnBackdrop"] as? Bool == true{finish("backdrop",nil)}}
   override func accessibilityPerformEscape()->Bool {guard d.options["dismissOnBack"] as? Bool ?? true else{return false};finish("back",nil);return true}
   private func finish(_ reason:String,_ result:V2Map?){guard !finished else{return};finished=true;view.endEditing(true);onFinish?(reason,result)}
+  func snapshotValues()->[String:String] {
+    var result:[String:String]=[:]
+    for (field,input) in fields {
+      if let id=field["id"] as? String {
+        let value=(input as? UITextField)?.text ?? (input as? UITextView)?.text ?? ""
+        result[id]=OverlayStyleV2.truncate(value,limit:field["maxLength"] as? Int ?? 16384)
+      }
+    }
+    return result
+  }
+  func invalidate(){finished=true;onFinish=nil;card.layer.removeAllAnimations();view.endEditing(true);NotificationCenter.default.removeObserver(self)}
   func animateIn(completion:@escaping()->Void){view.layoutIfNeeded();OverlayStyleV2.animate(card,style:OverlayStyleV2.group(d.theme,"animation"),completion:completion)}
 }

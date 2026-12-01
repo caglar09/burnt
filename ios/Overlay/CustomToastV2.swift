@@ -87,6 +87,7 @@ final class CustomToastV2:UIViewController {
     view.layoutIfNeeded()
     OverlayStyleV2.animate(banner,style:OverlayStyleV2.group(interaction,"animation"),bottom:bottom,completion:completion)
   }
+  func invalidate(){finished=true;onDismiss=nil;banner.layer.removeAllAnimations()}
   func haptic(){
     let kind=d.options["haptic"] as? String
     let value:UINotificationFeedbackGenerator.FeedbackType

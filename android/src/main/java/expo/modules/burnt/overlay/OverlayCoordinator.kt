@@ -52,6 +52,8 @@ class OverlayCoordinator : Application.ActivityLifecycleCallbacks {
     showNext()
   }
 
+  fun dispose(){current=null;queue.clear();dialog?.setOnCancelListener(null);dialog?.dismiss();dialog=null;cleanupIfIdle()}
+
   fun dismissAll(reason: String = "programmatic") {
     val queued = queue.toList()
     queue.clear()
