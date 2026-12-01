@@ -141,10 +141,11 @@ final class OverlayLaneV2 {
     var effects: [Effect] = []
     if var current = active {
       if current.resumeOnBackground && current.shown && (current.deadline.map { $0 > now } ?? true) {
+        let alreadySuspended = current.resuming
         current.remaining = current.deadline.map { max(0, $0 - now) } ?? current.remaining
         current.deadline = nil; current.suspendedAt = now; current.resuming = false
         effects.append(.remove(current))
-        effects.append(event(&current, "suspended", ["reason": "lifecycle"]))
+        if !alreadySuspended { effects.append(event(&current, "suspended", ["reason": "lifecycle"])) }
         active = current
       } else {
         active = nil

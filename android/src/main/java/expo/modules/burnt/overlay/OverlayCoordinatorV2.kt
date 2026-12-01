@@ -37,6 +37,7 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
   private var bannerText: CustomToastV2? = null
   private var disposed = false
   private var backgrounded=false
+  private var lifecycleEpoch=0L
   private var dialogEpoch=0L
   private var toastEpoch=0L
   private val watchdogs=mutableMapOf<OverlayLaneV2.Kind,Runnable>()
@@ -215,6 +216,7 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
     decorBanner=null; bannerText=null
   }
   private fun drain(reason: String) {
+    lifecycleEpoch++
     handler.removeCallbacks(deadline)
     // Commit both lane transitions before removing either host.
     val toasts=toast.drain(reason); val dialogs=dialog.drain(reason)
@@ -232,6 +234,7 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
     watchdogs[kind]=work;handler.postDelayed(work,5000)
   }
   private fun suspend(){
+    lifecycleEpoch++
     if(disposed||backgrounded||owner.get()==null)return
     backgrounded=true
     val active=dialog.active
@@ -254,10 +257,12 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
   private fun resume(activity:Activity){
     if(disposed||!backgrounded||owner.get()!==activity)return
     // Activity visibility may not yet be updated inside onActivityResumed.
-    val decor=activity.window.decorView
-    decor.post {
-      if(disposed||!backgrounded||owner.get()!==activity)return@post
-      if(!valid(activity)){drain("hostLost");return@post}
+    val weak=WeakReference(activity)
+    val epoch=++lifecycleEpoch
+    handler.post {
+      val host=weak.get()
+      if(disposed||!backgrounded||lifecycleEpoch!=epoch||host==null||owner.get()!==host)return@post
+      if(!valid(host)){drain("hostLost");return@post}
       backgrounded=false
       val time=now;apply(OverlayLaneV2.Kind.dialog,dialog.resume(time));apply(OverlayLaneV2.Kind.toast,toast.resume(time));schedule()
     }

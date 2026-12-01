@@ -16,9 +16,9 @@ function deferred<T>(): Deferred<T> {
   void promise.catch(()=>{});
   return {promise,resolve,reject};
 }
-type Entry = {kind:ThemeKind;id:string;instanceId:string;last:number;visible:boolean;terminal:boolean;shown:Deferred<void>;result:Deferred<OverlayDialogResult>;hidden:Deferred<OverlayEvent>};
-type Lane = {entries:Map<string,Entry>;listeners:Set<(event:OverlayEvent)=>void>;subscription?:Subscription};
-const lane = (): Lane => ({entries:new Map(),listeners:new Set()});
+type Entry = {kind:ThemeKind;id:string;instanceId:string;last:number;visible:boolean;suspended:boolean;terminal:boolean;dismissInFlight?:Promise<void>;shown:Deferred<void>;result:Deferred<OverlayDialogResult>;hidden:Deferred<OverlayEvent>};
+type Lane = {entries:Map<string,Entry>;listeners:Set<(event:OverlayEvent)=>void>;subscription?:Subscription;epoch:number};
+const lane = (): Lane => ({entries:new Map(),listeners:new Set(),epoch:0});
 const reasons = ["backdrop","back","programmatic","replaced","lifecycle","timeout","tap","swipe","overflow","expired","hostLost"];
 const states = ["shown","hidden","failed","suspended","resumed"];
 const errorCodes: readonly BurntErrorCode[] = ["ERR_NATIVE_UNAVAILABLE","ERR_UNSUPPORTED_CAPABILITY","ERR_INVALID_OPTIONS","ERR_UNKNOWN_THEME","ERR_THEME_REGISTRY_FULL","ERR_DIALOG_ACTIVE","ERR_HOST_UNAVAILABLE","ERR_QUEUE_FULL","ERR_NOT_SHOWN","ERR_NATIVE_PROTOCOL"];
@@ -69,6 +69,8 @@ const unavailable = () => new BurntError("ERR_HOST_UNAVAILABLE","Overlay instanc
 export class OverlayClient {
   private lanes: Record<ThemeKind,Lane> = {dialog:lane(),toast:lane()};
   private serial = 0;
+  private eventQueue:Array<{kind:ThemeKind;raw:unknown;epoch:number}>=[];
+  private delivering=false;
   private prefix = "b-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
   constructor(private readonly transport: OverlayTransport) {}
   getCapabilities(): Capabilities { return this.transport.capabilities(); }
@@ -81,12 +83,15 @@ export class OverlayClient {
   }
   private ensure(kind:ThemeKind) {
     const lane=this.lanes[kind];
-    if (!lane.subscription) lane.subscription=this.transport.listen(kind,raw=>this.onEvent(kind,raw));
+    if (!lane.subscription) {
+      const epoch=++lane.epoch;
+      lane.subscription=this.transport.listen(kind,raw=>this.enqueueEvent(kind,raw,epoch));
+    }
   }
   private cleanup(kind:ThemeKind) {
     const lane=this.lanes[kind];
     if (!lane.entries.size&&!lane.listeners.size&&lane.subscription) {
-      const sub=lane.subscription;lane.subscription=undefined;
+      const sub=lane.subscription;lane.subscription=undefined;lane.epoch++;
       try {sub.remove();} catch {/* no consumer payload logging */}
     }
   }
@@ -97,6 +102,18 @@ export class OverlayClient {
     if (!e.visible) e.shown.reject(error??notShown());
     if(error!==undefined) {e.result.reject(error);e.hidden.reject(error);}
     this.cleanup(e.kind);
+  }
+  private enqueueEvent(kind:ThemeKind,raw:unknown,epoch:number) {
+    if(this.lanes[kind].epoch!==epoch) return;
+    this.eventQueue.push({kind,raw,epoch});
+    if(this.delivering)return;
+    this.delivering=true;
+    try {
+      while(this.eventQueue.length){
+        const next=this.eventQueue.shift()!;
+        if(this.lanes[next.kind].epoch===next.epoch)this.onEvent(next.kind,next.raw);
+      }
+    } finally {this.delivering=false;}
   }
   private onEvent(kind:ThemeKind,raw:unknown) {
     const event=parseEvent(raw);
@@ -112,9 +129,12 @@ export class OverlayClient {
     const lane=this.lanes[kind],e=lane.entries.get(event.instanceId);
     if(!e||e.id!==event.id||event.sequence<=e.last||e.terminal) return;
     if(event.state==="shown"&&e.visible) return;
-    if((event.state==="suspended"||event.state==="resumed")&&!e.visible) return;
+    if(event.state==="suspended"&&(!e.visible||e.suspended)) return;
+    if(event.state==="resumed"&&(!e.visible||!e.suspended)) return;
     e.last=event.sequence;
     if(event.state==="shown") {e.visible=true;e.shown.resolve(undefined);}
+    else if(event.state==="suspended") e.suspended=true;
+    else if(event.state==="resumed") e.suspended=false;
     else if(event.state==="failed") {
       this.terminate(e,new BurntError(errorCodes.includes(event.code as BurntErrorCode)?event.code as BurntErrorCode:"ERR_NATIVE_PROTOCOL","Native overlay reported failure."));
     } else if(event.state==="hidden") {
@@ -137,7 +157,7 @@ export class OverlayClient {
     const lane=this.lanes[kind];
     if(lane.entries.size>=OVERLAY_LIMITS.maxInFlightPerKind) throw new BurntError("ERR_QUEUE_FULL","JS overlay request limit reached.");
     this.ensure(kind);
-    const e:Entry={kind,id:payload.id,instanceId,last:0,visible:false,terminal:false,shown:deferred<void>(),result:deferred<OverlayDialogResult>(),hidden:deferred<OverlayEvent>()};
+    const e:Entry={kind,id:payload.id,instanceId,last:0,visible:false,suspended:false,terminal:false,shown:deferred<void>(),result:deferred<OverlayDialogResult>(),hidden:deferred<OverlayEvent>()};
     lane.entries.set(instanceId,e);
     try {
       const ack=this.transport.invoke(kind==="dialog"?"showDialogV2":"showToastV2",json);
@@ -148,7 +168,13 @@ export class OverlayClient {
   }
   private async dismissInstance(e:Entry) {
     if(e.terminal) return;
-    await this.transport.invoke(e.kind==="dialog"?"dismissDialogV2":"dismissToastV2",e.id,e.instanceId);
+    if(!e.dismissInFlight) {
+      // Keep accepted dismiss acknowledgement until terminal event; retry only on rejection.
+      const operation=Promise.resolve().then(()=>this.transport.invoke(e.kind==="dialog"?"dismissDialogV2":"dismissToastV2",e.id,e.instanceId)).then(()=>{});
+      e.dismissInFlight=operation;
+      void operation.catch(()=>{if(e.dismissInFlight===operation)e.dismissInFlight=undefined;});
+    }
+    await e.dismissInFlight;
   }
   showDialog(options:DialogOptionsV2):DialogHandle {
     const e=this.start("dialog",id=>normalizeDialog(options,id,id));

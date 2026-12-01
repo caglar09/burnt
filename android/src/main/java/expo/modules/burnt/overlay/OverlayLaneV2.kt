@@ -120,9 +120,10 @@ internal class OverlayLaneV2(val kind: Kind) {
     if(current!=null){
       if(current.resumeOnBackground&&current.shown&&(current.deadline?.let{it>now}?:true)){
         val suspended=current.copy(remaining=current.deadline?.let{(it-now).coerceAtLeast(0.0)}?:current.remaining,deadline=null,suspendedAt=now,resuming=false)
-        val event=event(suspended,"suspended",mapOf("reason" to "lifecycle"))
-        active=event.request
-        effects.add(Effect.Remove(current));effects.add(event)
+        effects.add(Effect.Remove(current))
+        if(current.resuming)active=suspended else {
+          val event=event(suspended,"suspended",mapOf("reason" to "lifecycle"));active=event.request;effects.add(event)
+        }
       }else{
         active=null
         effects.addAll(terminal(current,if(current.deadline?.let{it<=now}==true)"timeout" else "lifecycle",true))

@@ -4,7 +4,7 @@ on:
     paths: ['src/**', 'ios/Overlay/**', 'android/**', 'tests/contracts/**', '.github/workflows/v2-contract.yml', 'package.json', 'yarn.lock']
   workflow_dispatch:
   push:
-    branches: [feat/part-02-theme-engine]
+    branches: [feat/part-02-theme-engine, feat/part-06-lifecycle, feat/part-07-theme-lab]
 
 permissions:
   contents: read
