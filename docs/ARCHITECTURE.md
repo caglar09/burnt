@@ -28,3 +28,5 @@ Legacy alert/toast/dismissAllAlerts and existing dialog wrappers remain availabl
 
 ## Failure behavior
 Typed errors for invalid descriptors, missing capability, unsupported host and rejected queue requests; terminal dismissal reasons for accepted requests. No force unwrap/unchecked cast on consumer data. No automatic business-action execution, no replay after process death, no permission outside app. Document limitations instead of pretending rendering parity.
+
+Part 03 candidate implementation: OverlayLaneV2 is transport-neutral state; OverlayCoordinatorV2 owns native hosts per module runtime. Internal probe bridge uses v2 JSON envelope and distinct events. iOS rejects ambiguous active scenes, creates separate key/non-key windows; Android uses application Dialog for above and Activity decor fallback for below while probe dialog visible. This fallback does not prove ordering across RN Modal or later windows. No renderer support claimed. See PART_03_VERIFICATION.md and ADR-022–026.

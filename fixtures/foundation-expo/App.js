@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button, Modal, Platform, SafeAreaView, ScrollView, Text, TextInput, View } from 'react-native';
 import * as Burnt from 'burnt';
 import { requireOptionalNativeModule } from 'expo-modules-core';
@@ -10,6 +10,30 @@ export default function App() {
   const [result, setResult] = useState('Not run');
   const [focused, setFocused] = useState(false);
   const probe = Platform.OS === 'android' ? requireOptionalNativeModule('BurntBannerProbe') : null;
+  const coordinator = requireOptionalNativeModule('Burnt');
+  const [layer,setLayer] = useState('aboveDialog');
+  const [position,setPosition] = useState('top');
+  const [events,setEvents] = useState([]);
+  const serial = useRef(0);
+  useEffect(() => {
+    if (!coordinator?.coordinatorProbeShow) return;
+    // Older Expo event emitter shape may differ; report rather than claim compatibility.
+    if (typeof coordinator.addListener !== 'function') { setResult('Coordinator event subscription unsupported'); return; }
+    const sub = coordinator.addListener('onCoordinatorProbeEvent', event => {
+      setEvents(old => [...old.slice(-9), `${event.kind} ${event.id} ${event.instanceId} #${event.sequence} ${event.state} ${event.reason ?? ''}`]);
+    });
+    return () => { sub?.remove?.(); };
+  }, [coordinator]);
+  const showCoordinator = (kind,policy='enqueue',duration=8,logicalId) => {
+    const n = ++serial.current;
+    const id = logicalId ?? `probe-${kind}-${n}`;
+    const instanceId = `fixture-${Date.now()}-${n}`;
+    const options = kind === 'dialog'
+      ? {title:'Dialog host probe',queuePolicy:policy,dismissOnBack:true,dismissOnBackdrop:true,lifecycle:'dismiss',actions:[{id:'close',title:'Close'}]}
+      : {title:'Toast host probe',duration,lifecycle:'dismiss'};
+    const theme = Burnt.resolveTheme(kind,kind === 'toast' ? {theme:{overlay:{toastLayer:layer},layout:{position}}} : {});
+    return coordinator.coordinatorProbeShow(JSON.stringify({schemaVersion:2,kind,id,instanceId,options,theme}));
+  };
   const run = async (fn) => {
     try { setResult(JSON.stringify(await fn()) ?? 'Invoked'); }
     catch (e) { setResult(e.code ?? e.message); }
@@ -26,6 +50,21 @@ export default function App() {
     <Button title="Dismiss dialogs" onPress={() => run(() => Burnt.dismissAllDialogs())} />
     {probe && <Button title="Android banner probe (8s)" onPress={() => run(() => probe.showAsync())} />}
     {probe && <Button title="Dismiss probe" onPress={() => run(() => probe.dismissAsync())} />}
+    {coordinator?.coordinatorProbeShow && <>
+      <Text>Part 03 internal probe — not production renderers</Text>
+      <Button title={`Layer: ${layer}`} onPress={() => setLayer(x => x==='aboveDialog'?'belowDialog':'aboveDialog')} />
+      <Button title={`Position: ${position}`} onPress={() => setPosition(x=>x==='top'?'bottom':'top')} />
+      <Button title="V2 toast 8s" onPress={()=>run(()=>showCoordinator('toast'))} />
+      <Button title="V2 persistent toast (replace same ID)" onPress={()=>run(()=>showCoordinator('toast','enqueue',0,'persistent'))} />
+      <Button title="Update persistent toast / 3s" onPress={()=>run(()=>coordinator.coordinatorProbeUpdateToast('persistent',null,JSON.stringify({title:'Updated probe',duration:3})))} />
+      <Button title="V2 dialog" onPress={()=>run(()=>showCoordinator('dialog'))} />
+      <Button title="V2 dialog then toast (after 500ms)" onPress={()=>run(async()=>{await showCoordinator('dialog');await new Promise(r=>setTimeout(r,500));await showCoordinator('toast');})} />
+      <Button title="V2 toast then dialog (after 500ms)" onPress={()=>run(async()=>{await showCoordinator('toast');await new Promise(r=>setTimeout(r,500));await showCoordinator('dialog');})} />
+      <Button title="Queue 10 toasts" onPress={()=>run(async()=>{for(let i=0;i<10;i++){try{await showCoordinator('toast');}catch(e){setEvents(old=>[...old.slice(-9),e.code??'rejected']);}}})} />
+      <Button title="Dismiss all V2 dialogs" onPress={()=>run(()=>coordinator.coordinatorProbeDismissAll('dialog'))} />
+      <Button title="Dismiss all V2 toasts" onPress={()=>run(()=>coordinator.coordinatorProbeDismissAll('toast'))} />
+      <Text selectable>{events.join('\n')}</Text>
+    </>}
     <Text selectable>Result: {result}</Text>
   </View>;
   return <SafeAreaView style={{flex:1}}><ScrollView keyboardShouldPersistTaps="always">

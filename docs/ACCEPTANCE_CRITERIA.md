@@ -80,3 +80,25 @@ Part 02 contract review and actual results pending. No acceptance checkbox marke
 | P02 Swift fixture | QUEUED | [job](https://github.com/caglar09/burnt/actions/runs/46658979023/job/142683022667); no PASS claimed. |
 
 No native app, UI, resource resolution, or web runtime PASS inferred from these checks. G1 is open; contract review pending.
+
+## Part 03 evidence
+| Case | Status | Evidence |
+|---|---|---|
+| P03 maintainer continuation | RECORDED | Prior gates deferred; not passed. |
+| P03 pure native lanes | CANDIDATE IMPLEMENTED | Swift/Kotlin core, mirrored test suites; CI pending. |
+| P03 host/bridge | CANDIDATE IMPLEMENTED | iOS scene windows, Android Activity Dialog/decor, internal probe only. |
+| P03 iOS/Android app compile | NOT RUN | Prior frozen dependency lockfile and fixture validation remain blockers. |
+| P03 modal/IME/touch/ordering/focus restore | NOT RUN | Manual fixture scenarios in PART_03_VERIFICATION.md; Android later modal and below fallback limitations. |
+| P03 lifecycle/device/legacy regression | NOT RUN | No native runtime evidence. |
+
+No renderer capability flag or acceptance gate marked PASS from source alone.
+
+### Observed Part 03 checks (1b92d4c8ae49e454f14eabd46ba075c6a090cabd)
+| Case | Status | Evidence |
+|---|---|---|
+| P03 Kotlin lane | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46662591063/job/142695848051), JVM-only |
+| P03 Swift lane | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46662591063/job/142695848233), Linux Foundation only |
+| P03 existing JS contract job | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46662625157/job/142695966502), pre-existing non-frozen workflow |
+| P03 UIKit SDK typecheck | QUEUED | [job](https://github.com/caglar09/burnt/actions/runs/46662591063/job/142695847710) |
+| P03 Android SDK host compile | PENDING | Added independent compile job; no runtime proof |
+| P03 native integration and device UI | NOT RUN | G1 and host runtime gate remain open |
