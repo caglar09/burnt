@@ -172,7 +172,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
       button.heightAnchor.constraint(greaterThanOrEqualToConstant:OverlayStyleV2.number(actionStyle["minHeight"],48,min:44,max:512)).isActive=true
       button.accessibilityIdentifier=a["testID"] as? String;button.accessibilityLabel=a["accessibilityLabel"] as? String
       let loading=a["loading"] as? Bool == true
-      button.isEnabled = !loading && a["disabled"] as? Bool != true
+      button.isEnabled = !loading && (a["disabled"] as? Bool != true)
       if !button.isEnabled { button.alpha=0.55 }
       if loading {
         let spinner=UIActivityIndicatorView(style:.medium);spinner.translatesAutoresizingMaskIntoConstraints=false;button.addSubview(spinner)
@@ -216,7 +216,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
       if let text=input as? UITextView,text.markedTextRange != nil{return}
       var value=(input as? UITextField)?.text ?? (input as? UITextView)?.text ?? ""
       if let max=field["maxLength"] as? Int {value=OverlayStyleV2.truncate(value,limit:max)}
-      if a["validatesFields"] as? Bool ?? (a["role"] as? String != "cancel"),field["required"] as? Bool == true,value.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
+      if (a["validatesFields"] as? Bool ?? (a["role"] as? String != "cancel")),field["required"] as? Bool == true,value.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty {
         let message=field["validationMessage"] as? String ?? fieldStyle["validationMessage"] as? String ?? "Please complete all required fields."
         error.attributedText=OverlayStyleV2.attributed(message,OverlayStyleV2.group(typography,"error"),fallback:.systemRed,traits:traitCollection)
         error.isHidden=false;input.becomeFirstResponder();UIAccessibility.post(notification:.announcement,argument:message);return

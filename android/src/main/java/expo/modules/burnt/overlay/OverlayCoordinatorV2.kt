@@ -40,10 +40,14 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
   private fun valid(activity: Activity?) = activity != null && !activity.isFinishing && !activity.isDestroyed && activity.window.decorView.isAttachedToWindow
   private fun duration(options: JSONObject): Double? = (options.opt("duration") as? Number)?.toDouble()?.takeIf { it.isFinite() && it in 0.0..60.0 }
 
-  fun show(activity: Activity?, json: String): String? {
+  val hasDialog get() = !dialog.isEmpty
+  private var dialogRenderer: CustomDialogV2? = null
+  fun show(activity: Activity?, json: String, expected: OverlayDescriptorV2.Kind? = null): String? {
     if (disposed || !valid(activity)) return "ERR_HOST_UNAVAILABLE"
     val host = activity ?: return "ERR_HOST_UNAVAILABLE"
     val d = try { OverlayDescriptorV2.decode(json) } catch (_: Exception) { return "ERR_INVALID_OPTIONS" }
+    if(expected!=null&&d.kind!=expected)return "ERR_INVALID_OPTIONS"
+    if(d.kind==OverlayDescriptorV2.Kind.dialog&&!DialogValidationV2.valid(d))return "ERR_INVALID_OPTIONS"
     if (owner.get()?.let { it !== host } == true) return "ERR_HOST_UNAVAILABLE"
     if (descriptors.containsKey(d.instanceId)) return "ERR_INVALID_OPTIONS"
     if (d.options.optString("lifecycle","dismiss") != "dismiss") return "ERR_UNSUPPORTED_CAPABILITY"
@@ -86,8 +90,8 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
   private fun idle() {
     if(dialog.isEmpty && toast.isEmpty) { application?.unregisterActivityLifecycleCallbacks(this); application=null; owner.clear() }
   }
-  private fun finish(kind: OverlayLaneV2.Kind, instanceId: String, reason: String, code: String? = null) {
-    tick(); apply(kind,lane(kind).finish(instanceId,reason,code=code)); schedule()
+  private fun finish(kind: OverlayLaneV2.Kind, instanceId: String, reason: String, code: String? = null, result: Map<String,Any>? = null) {
+    tick(); apply(kind,lane(kind).finish(instanceId,reason,result=result,code=code)); schedule()
   }
   private fun shown(kind: OverlayLaneV2.Kind, instanceId: String) { apply(kind,lane(kind).markShown(instanceId,now)); schedule() }
   private fun apply(kind: OverlayLaneV2.Kind,effects: List<OverlayLaneV2.Effect>) {
@@ -104,7 +108,10 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
           if(attached==null || !attached.post {
             if(lane(kind).active?.instanceId==effect.request.instanceId) {
               val current=if(kind==OverlayLaneV2.Kind.dialog) dialogWindow?.window?.decorView else bannerText
-              if(current?.isAttachedToWindow==true) shown(kind,effect.request.instanceId)
+              if(current?.isAttachedToWindow==true) {
+                val renderer=if(kind==OverlayLaneV2.Kind.dialog)dialogRenderer else null
+                if(renderer!=null) renderer.animateIn { shown(kind,effect.request.instanceId) } else shown(kind,effect.request.instanceId)
+              }
               else finish(kind,effect.request.instanceId,"hostLost","ERR_HOST_UNAVAILABLE")
             }
           }) apply(kind,lane(kind).finish(effect.request.instanceId,"hostLost",code="ERR_HOST_UNAVAILABLE"))
@@ -121,34 +128,10 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
   }
   private fun dp(activity: Activity,n: Int) = (n*activity.resources.displayMetrics.density+0.5f).toInt()
   private fun showDialog(host: Activity,request: OverlayLaneV2.Request,d: OverlayDescriptorV2) {
-    val window=Dialog(host)
-    dialogWindow=window
-    val box=LinearLayout(host).apply {
-      orientation=LinearLayout.VERTICAL; setPadding(dp(host,20),dp(host,20),dp(host,20),dp(host,20))
-      setBackgroundColor(Color.WHITE)
-      addView(TextView(host).apply { text=d.options.optString("title","Dialog probe"); setTextColor(Color.BLACK) })
-      addView(EditText(host).apply { hint="Keyboard / focus probe"; setSingleLine(true) })
-      addView(Button(host).apply { text="Close probe"; setOnClickListener { finish(OverlayLaneV2.Kind.dialog,request.instanceId,"programmatic") } })
-    }
-    window.setContentView(box)
-    val back=d.options.optBoolean("dismissOnBack",true)
-    val backdrop=d.options.optBoolean("dismissOnBackdrop",false)
-    window.setCancelable(back||backdrop); window.setCanceledOnTouchOutside(backdrop)
-    window.setOnKeyListener { _,key,event ->
-      if(key!=KeyEvent.KEYCODE_BACK) false else {
-        if(back && event.action==KeyEvent.ACTION_UP) finish(OverlayLaneV2.Kind.dialog,request.instanceId,"back")
-        true
-      }
-    }
-    window.setOnCancelListener { finish(OverlayLaneV2.Kind.dialog,request.instanceId,"backdrop") }
-    window.setOnDismissListener { finish(OverlayLaneV2.Kind.dialog,request.instanceId,"hostLost") }
-    window.show()
-    window.window?.apply {
-      setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-      addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND); setDimAmount(0.45f)
-      setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-      setLayout(minOf(host.resources.displayMetrics.widthPixels-dp(host,32),dp(host,360)).coerceAtLeast(1),WindowManager.LayoutParams.WRAP_CONTENT)
-    }
+    val renderer=CustomDialogV2(host,d){reason,result->finish(OverlayLaneV2.Kind.dialog,request.instanceId,reason,result=result)}
+    dialogRenderer=renderer
+    dialogWindow=renderer.dialog
+    renderer.show()
   }
   private fun below(d: OverlayDescriptorV2) = d.theme.optJSONObject("overlay")?.optString("toastLayer")=="belowDialog"
   private fun showToast(host: Activity,request: OverlayLaneV2.Request,d: OverlayDescriptorV2) {
@@ -196,7 +179,7 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
     catch (_: Exception) { apply(OverlayLaneV2.Kind.toast,toast.finish(request.instanceId,"hostLost",code="ERR_HOST_UNAVAILABLE")) }
   }
   private fun removeDialog() {
-    val w=dialogWindow; dialogWindow=null
+    val w=dialogWindow; dialogWindow=null; dialogRenderer=null
     w?.setOnCancelListener(null); w?.setOnDismissListener(null); w?.dismiss()
   }
   private fun removeToast() {

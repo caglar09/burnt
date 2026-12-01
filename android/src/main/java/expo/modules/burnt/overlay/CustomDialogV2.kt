@@ -99,13 +99,13 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
         else->InputType.TYPE_CLASS_TEXT
       }
       val caps=when(s.text(f,"autoCapitalize")){"none"->0;"words"->InputType.TYPE_TEXT_FLAG_CAP_WORDS;"characters"->InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS;else->InputType.TYPE_TEXT_FLAG_CAP_SENTENCES}
-      input.inputType=if(keyboard and InputType.TYPE_MASK_CLASS==InputType.TYPE_CLASS_TEXT)keyboard or caps or (if(multiline)InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0) else keyboard
+      input.inputType=if((keyboard and InputType.TYPE_MASK_CLASS)==InputType.TYPE_CLASS_TEXT)keyboard or caps or (if(multiline)InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0) else keyboard
       input.setSingleLine(!multiline)
-      if(multiline) input.gravity=Gravity.TOP or Gravity.START
       val minimum=s.number(fieldsStyle.opt(if(multiline)"textareaHeight" else "minHeight"),if(multiline)112.0 else 48.0,48.0,4096.0)
       input.minHeight=dp(minimum)
       input.background=s.shape(activity,fieldsStyle);s.padding(input,fieldsStyle.opt("padding"))
       s.applyText(input,group(typography,"field"))
+      if(multiline)input.gravity=Gravity.TOP or Gravity.START
       input.hint=s.text(f,"placeholder");input.setHintTextColor(s.color(group(typography,"placeholder").opt("color"),Color.GRAY))
       identify(input,f)
       if(input.contentDescription==null)input.contentDescription=s.text(f,"label")?:s.text(f,"placeholder")

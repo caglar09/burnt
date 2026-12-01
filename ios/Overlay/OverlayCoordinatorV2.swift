@@ -43,9 +43,12 @@ final class OverlayCoordinatorV2 {
           n.doubleValue.isFinite, (0...60).contains(n.doubleValue) else { return nil }
     return n.doubleValue
   }
-  func show(_ json: String) -> String? {
+  var hasDialog: Bool { !dialog.isEmpty }
+  func show(_ json: String, expected: OverlayDescriptorV2.Kind? = nil) -> String? {
     guard !disposed else { return "ERR_HOST_UNAVAILABLE" }
     guard let d = try? OverlayDescriptorV2.decode(json) else { return "ERR_INVALID_OPTIONS" }
+    if let expected=expected, d.kind != expected { return "ERR_INVALID_OPTIONS" }
+    if d.kind == .dialog && !DialogValidationV2.valid(d) { return "ERR_INVALID_OPTIONS" }
     guard let owner = eligibleScene() else { return "ERR_HOST_UNAVAILABLE" }
     guard scene == nil || scene === owner else { return "ERR_HOST_UNAVAILABLE" }
     guard !descriptors.keys.contains(d.instanceId) else { return "ERR_INVALID_OPTIONS" }
@@ -101,6 +104,7 @@ final class OverlayCoordinatorV2 {
     apply(kind, lane(kind).finish(instanceId, reason: reason, result: result, code: code)); schedule()
   }
   private func shown(_ kind: OverlayLaneV2.Kind, _ instanceId: String) {
+    guard lane(kind).active?.instanceId == instanceId else { return }
     apply(kind, lane(kind).markShown(instanceId, now: now)); schedule()
   }
   private func apply(_ kind: OverlayLaneV2.Kind, _ effects: [OverlayLaneV2.Effect]) {
@@ -125,7 +129,7 @@ final class OverlayCoordinatorV2 {
       priorResponder = priorKey.flatMap { findResponder($0) }
       let window = UIWindow(windowScene: owner)
       window.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.alert.rawValue + 2)
-      let controller = ProbeDialogController(options: d.options)
+      let controller = CustomDialogV2(d)
       controller.onFinish = { [weak self] reason, result in self?.finish(.dialog, request.instanceId, reason: reason, result: result) }
       window.rootViewController = controller
       window.backgroundColor = .clear
@@ -153,7 +157,9 @@ final class OverlayCoordinatorV2 {
       guard let host = window, !host.isHidden, host.windowScene === owner else {
         self.finish(kind, request.instanceId, reason: "hostLost", code: "ERR_HOST_UNAVAILABLE"); return
       }
-      self.shown(kind, request.instanceId)
+      if let renderer = host.rootViewController as? CustomDialogV2 {
+        renderer.animateIn { [weak self] in self?.shown(kind, request.instanceId) }
+      } else { self.shown(kind, request.instanceId) }
     }
   }
   private func findResponder(_ view: UIView) -> UIView? {
@@ -224,41 +230,4 @@ private final class ProbeToastController: UIViewController {
     banner.addTarget(self, action: #selector(tapped), for: .touchUpInside)
   }
   @objc private func tapped() { if tap { onTap?() } }
-}
-private final class ProbeDialogController: UIViewController {
-  let options: [String: Any]
-  var onFinish: ((String, [String: Any]?) -> Void)?
-  private let input = UITextField()
-  private var finished = false
-  init(options: [String: Any]) { self.options = options; super.init(nibName: nil, bundle: nil) }
-  required init?(coder: NSCoder) { return nil }
-  override func viewDidLoad() {
-    super.viewDidLoad(); view.backgroundColor = .clear
-    let backdrop = UIControl(); backdrop.backgroundColor = UIColor.black.withAlphaComponent(0.45)
-    backdrop.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(backdrop)
-    backdrop.addTarget(self, action: #selector(backdropPressed), for: .touchUpInside)
-    let stack = UIStackView(); stack.axis = .vertical; stack.spacing = 12
-    stack.backgroundColor = .systemBackground; stack.layer.cornerRadius = 10
-    stack.isLayoutMarginsRelativeArrangement = true; stack.layoutMargins = UIEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
-    stack.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(stack)
-    let label = UILabel(); label.text = options["title"] as? String ?? "Dialog probe"; label.numberOfLines = 2
-    stack.addArrangedSubview(label)
-    input.placeholder = "Keyboard / focus probe"; input.borderStyle = .roundedRect
-    stack.addArrangedSubview(input)
-    let button = UIButton(type: .system); button.setTitle("Close probe", for: .normal)
-    button.addTarget(self, action: #selector(close), for: .touchUpInside); stack.addArrangedSubview(button)
-    NSLayoutConstraint.activate([
-      backdrop.topAnchor.constraint(equalTo: view.topAnchor), backdrop.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-      backdrop.leadingAnchor.constraint(equalTo: view.leadingAnchor), backdrop.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-      stack.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
-      stack.centerYAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerYAnchor),
-      stack.widthAnchor.constraint(lessThanOrEqualToConstant: 340),
-      stack.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
-      stack.trailingAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16)
-    ])
-    stack.accessibilityViewIsModal = true
-  }
-  @objc private func close() { end("programmatic") }
-  @objc private func backdropPressed() { if options["dismissOnBackdrop"] as? Bool == true { end("backdrop") } }
-  private func end(_ reason: String) { guard !finished else { return }; finished = true; onFinish?(reason, nil) }
 }

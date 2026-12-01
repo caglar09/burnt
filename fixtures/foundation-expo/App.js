@@ -29,7 +29,7 @@ export default function App() {
     const id = logicalId ?? `probe-${kind}-${n}`;
     const instanceId = `fixture-${Date.now()}-${n}`;
     const options = kind === 'dialog'
-      ? {title:'Dialog host probe',queuePolicy:policy,dismissOnBack:true,dismissOnBackdrop:true,lifecycle:'dismiss',actions:[{id:'close',title:'Close'}]}
+      ? {title:'Dialog host probe',queuePolicy:policy,dismissOnBack:true,dismissOnBackdrop:true,lifecycle:'dismiss',actions:[{id:'close',title:'Close',role:'cancel',appearance:'cancel'}],fields:[{id:'probe',type:'text',placeholder:'Keyboard / focus probe'}]}
       : {title:'Toast host probe',duration,lifecycle:'dismiss'};
     const theme = Burnt.resolveTheme(kind,kind === 'toast' ? {theme:{overlay:{toastLayer:layer},layout:{position}}} : {});
     return coordinator.coordinatorProbeShow(JSON.stringify({schemaVersion:2,kind,id,instanceId,options,theme}));
@@ -47,6 +47,12 @@ export default function App() {
     <Button title="Dismiss legacy alerts" onPress={() => run(() => Burnt.dismissAllAlerts())} />
     <Button title="Confirm" onPress={() => run(() => Burnt.confirm({title:'Confirm fixture?'}))} />
     <Button title="Prompt" onPress={() => run(() => Burnt.prompt({title:'Prompt fixture', required:true}))} />
+    <Button title="Custom V2 dialog — watermark / fields" onPress={()=>run(()=>Burnt.showDialog({
+      message:'Long localized message. '.repeat(12),theme:{layout:{variant:'watermark'},icon:{descriptor:{type:'sfSymbol',name:'info.circle'},size:64},header:{separator:{visible:true}},actions:{appearances:{accent:{backgroundColor:'#047857',text:{color:'#FFFFFF'}}}}},
+      fields:[{id:'name',type:'text',required:true,label:'Name',placeholder:'Type here',maxLength:12,validationMessage:'Name is required'},{id:'note',type:'textarea',placeholder:'Optional note'}],
+      actions:[{id:'cancel',title:'Cancel',role:'cancel'},{id:'save',title:'Save and continue',appearance:'accent'},{id:'busy',title:'Loading',loading:true},{id:'disabled',title:'Disabled',disabled:true}]
+    }).result)} />
+    <Button title="Custom V2 prompt — leading" onPress={()=>run(()=>Burnt.prompt({title:'Optional value',theme:{layout:{variant:'leading'}},required:false,multiline:true,maxLength:10}))} />
     <Button title="Dismiss dialogs" onPress={() => run(() => Burnt.dismissAllDialogs())} />
     {probe && <Button title="Android banner probe (8s)" onPress={() => run(() => probe.showAsync())} />}
     {probe && <Button title="Dismiss probe" onPress={() => run(() => probe.dismissAsync())} />}

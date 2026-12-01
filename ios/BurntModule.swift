@@ -212,7 +212,10 @@ public class BurntModule: Module {
   private func probeCoordinator() -> OverlayCoordinatorV2 {
     if let existing = coordinatorV2 { return existing }
     let new = OverlayCoordinatorV2 { [weak self] kind, event in
-      self?.sendEvent("onCoordinatorProbeEvent", event.merging(["kind": kind]) { _, next in next })
+      if kind == "dialog" { self?.sendEvent("onDialogEvent", event) }
+      // Probe history never includes prompt values.
+      var meta = event; meta.removeValue(forKey: "result")
+      self?.sendEvent("onCoordinatorProbeEvent", meta.merging(["kind": kind]) { _, next in next })
     }
     coordinatorV2 = new
     return new
@@ -220,10 +223,11 @@ public class BurntModule: Module {
 
   public func definition() -> ModuleDefinition {
     Name("Burnt")
-    Events("onCoordinatorProbeEvent")
+    Events("onCoordinatorProbeEvent", "onDialogEvent")
 
     // Internal integration-fixture bridge; not public v2 rendering API.
     AsyncFunction("coordinatorProbeShow") { (json: String, promise: Promise) in
+      if OverlayCoordinator.shared.isBusy, (try? OverlayDescriptorV2.decode(json))?.kind == .dialog { promise.reject("ERR_DIALOG_ACTIVE", "Legacy dialog is active."); return }
       if let code = self.probeCoordinator().show(json) { promise.reject(code, "Coordinator probe rejected.") }
       else { promise.resolve(nil) }
     }.runOnQueue(.main)
@@ -250,11 +254,24 @@ public class BurntModule: Module {
     }
 
 
-    // Schema is defined, but legacy renderer cannot consume v2 requests yet.
+    AsyncFunction("showDialogV2") { (json: String, promise: Promise) in
+      if OverlayCoordinator.shared.isBusy { promise.reject("ERR_DIALOG_ACTIVE", "Legacy dialog is active."); return }
+      if let code = self.probeCoordinator().show(json, expected: .dialog) { promise.reject(code, "Dialog request rejected.") }
+      else { promise.resolve(nil) }
+    }.runOnQueue(.main)
+    AsyncFunction("dismissDialogV2") { (id: String, instanceId: String?, promise: Promise) in
+      self.coordinatorV2?.dismiss(.dialog, id: id, instanceId: instanceId); promise.resolve(nil)
+    }.runOnQueue(.main)
+    AsyncFunction("dismissAllDialogsV2") { () -> Void in
+      OverlayCoordinator.shared.dismissAll()
+      self.coordinatorV2?.dismissAll(.dialog)
+    }.runOnQueue(.main)
+
+    // Candidate custom dialog implementation. Toast remains disabled until Part 05.
     Function("getCapabilities") { () -> [String: Any] in
       return [
-        "apiVersion": 1, "schemaVersion": 2,
-        "dialogTheming": false, "dialogHandles": false, "dialogEvents": false,
+        "apiVersion": 2, "schemaVersion": 2,
+        "dialogTheming": true, "dialogHandles": true, "dialogEvents": true,
         "toastBanner": false, "toastEvents": false, "lifecycleResume": false
       ]
     }
@@ -311,6 +328,7 @@ public class BurntModule: Module {
     }.runOnQueue(.main)
     
     AsyncFunction("dialogAsync") { (options: NativeDialogOptions, promise: Promise) in
+      if self.coordinatorV2?.hasDialog == true { promise.reject("ERR_DIALOG_ACTIVE", "Custom dialog is active."); return }
       OverlayCoordinator.shared.enqueue(options, promise: promise)
     }.runOnQueue(.main)
 
