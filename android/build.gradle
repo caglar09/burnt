@@ -37,11 +37,13 @@ buildscript {
 
 // Creating sources with comments
 task androidSourcesJar(type: Jar) {
-  classifier = 'sources'
+  archiveClassifier.set('sources')
   from android.sourceSets.main.java.srcDirs
 }
 
 afterEvaluate {
+  // AGP 8 no longer creates a release software component by default.
+  if (components.findByName("release") == null) return
   publishing {
     publications {
       release(MavenPublication) {
@@ -59,6 +61,8 @@ afterEvaluate {
 }
 
 android {
+  // AGP 8 requires an explicit namespace; AGP 7 also supports it.
+  namespace "expo.modules.burnt"
   compileSdkVersion safeExtGet("compileSdkVersion", 31)
 
   compileOptions {

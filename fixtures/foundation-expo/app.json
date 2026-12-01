@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Burnt Foundation",
+    "slug": "burnt-foundation",
+    "version": "1.0.0",
+    "ios": {
+      "bundleIdentifier": "com.burnt.foundation"
+    },
+    "android": {
+      "package": "com.burnt.foundation"
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "static"
+          },
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
+    ]
+  }
+}

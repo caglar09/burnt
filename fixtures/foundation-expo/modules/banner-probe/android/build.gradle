@@ -1,0 +1,7 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'expo.modules.burntprobe'
+version = '0.0.1'
+android { namespace 'expo.modules.burntprobe' }
