@@ -1,0 +1,208 @@
+package expo.modules.burnt.overlay
+
+import android.app.Activity
+import android.app.Dialog
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.inputmethod.BaseInputConnection
+import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import org.json.JSONObject
+
+internal class CustomDialogV2(private val activity:Activity,private val d:OverlayDescriptorV2,private val finish:(String,Map<String,Any>?)->Unit) {
+  private val s=OverlayStyleV2
+  private val surface=s.group(d.theme,"surface")
+  private val layout=s.group(d.theme,"layout")
+  private val typography=s.group(d.theme,"typography")
+  private val fieldsStyle=s.group(d.theme,"fields")
+  private val actionsStyle=s.group(d.theme,"actions")
+  private val fields=mutableListOf<Pair<JSONObject,EditText>>()
+  private var finished=false
+  val dialog=Dialog(activity)
+  private val card=LinearLayout(activity)
+  private fun dp(n:Double)=s.dp(activity,n)
+  private fun group(value:JSONObject,key:String)=s.group(value,key)
+  private fun values(key:String):List<JSONObject>{val a=d.options.optJSONArray(key)?:return emptyList();return (0 until a.length()).mapNotNull{a.optJSONObject(it)}}
+  private fun append(parent:LinearLayout,view:View,gap:Int=dp(s.number(layout.opt("spacing"),12.0,max=512.0)),width:Int=ViewGroup.LayoutParams.MATCH_PARENT){
+    val existing=view.layoutParams
+    val p=if(existing is LinearLayout.LayoutParams) existing else LinearLayout.LayoutParams(width,ViewGroup.LayoutParams.WRAP_CONTENT)
+    p.bottomMargin=gap;parent.addView(view,p)
+  }
+  private fun identify(view:View,options:JSONObject){
+    view.tag=s.text(options,"testID")
+    s.text(options,"accessibilityLabel")?.let{view.contentDescription=it}
+  }
+  fun show():Dialog {
+    val scroll=ScrollView(activity).apply{isFillViewport=false;isVerticalScrollBarEnabled=true}
+    card.orientation=LinearLayout.VERTICAL;card.background=s.shape(activity,surface);s.padding(card,surface.opt("padding"),20.0)
+    val access=group(d.theme,"accessibility")
+    card.tag=s.text(d.options,"testID")?:s.text(access,"identifier")
+    card.contentDescription=s.text(d.options,"accessibilityLabel")?:s.text(access,"label")
+    val header=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL}
+    val texts=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL}
+    val headerStyle=group(d.theme,"header")
+    for(key in listOf("title","message")){
+      val value=s.text(d.options,key)?.takeIf{it.isNotBlank()}?:continue
+      val style=group(typography,key)
+      val label=s.label(activity,value,style,if(key=="title")20.0 else 16.0)
+      if(key=="title"&&Build.VERSION.SDK_INT>=28)label.isAccessibilityHeading=true
+      append(texts,label,dp(s.number(headerStyle.opt("spacing"),8.0,max=512.0)))
+    }
+    val iconStyle=group(d.theme,"icon")
+    val icon=s.icon(activity,d.options,iconStyle)
+    val variant=s.text(layout,"variant");val placement=s.text(iconStyle,"placement")
+    if(icon!=null&&(variant=="watermark"||placement=="watermark")){
+      val frame=FrameLayout(activity)
+      val n=dp(s.number(iconStyle.opt("size"),32.0,1.0,512.0))
+      frame.addView(icon,FrameLayout.LayoutParams(n,n,Gravity.CENTER))
+      frame.addView(texts,FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT))
+      append(header,frame,0)
+    }else if(icon!=null&&(variant=="leading"||placement=="leading")){
+      header.orientation=LinearLayout.HORIZONTAL;header.gravity=Gravity.CENTER_VERTICAL
+      val n=dp(s.number(iconStyle.opt("size"),32.0,1.0,512.0))
+      header.addView(icon,LinearLayout.LayoutParams(n,n).apply{marginEnd=dp(8.0)})
+      header.addView(texts,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+    }else{
+      if(icon!=null){
+        val n=dp(s.number(iconStyle.opt("size"),32.0,1.0,512.0))
+        header.addView(icon,LinearLayout.LayoutParams(n,n).apply{gravity=Gravity.CENTER_HORIZONTAL;bottomMargin=dp(8.0)})
+      }
+      append(header,texts,0)
+    }
+    append(card,header)
+    val separator=group(headerStyle,"separator")
+    if(separator.optBoolean("visible"))append(card,View(activity).apply{setBackgroundColor(s.color(separator.opt("color"),Color.LTGRAY));layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(s.number(separator.opt("width"),1.0,max=32.0)))})
+    for(f in values("fields")){
+      s.text(f,"label")?.let{append(card,s.label(activity,it,group(typography,"field")))}
+      val multiline=s.text(f,"type")=="textarea"
+      val input=EditText(activity)
+      val keyboard=when(s.text(f,"keyboardType")){
+        "email-address"->InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        "numeric"->InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED
+        "decimal-pad"->InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+        "phone-pad"->InputType.TYPE_CLASS_PHONE
+        "url"->InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        else->InputType.TYPE_CLASS_TEXT
+      }
+      val caps=when(s.text(f,"autoCapitalize")){"none"->0;"words"->InputType.TYPE_TEXT_FLAG_CAP_WORDS;"characters"->InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS;else->InputType.TYPE_TEXT_FLAG_CAP_SENTENCES}
+      input.inputType=if((keyboard and InputType.TYPE_MASK_CLASS)==InputType.TYPE_CLASS_TEXT)keyboard or caps or (if(multiline)InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0) else keyboard
+      input.setSingleLine(!multiline)
+      val minimum=s.number(fieldsStyle.opt(if(multiline)"textareaHeight" else "minHeight"),if(multiline)112.0 else 48.0,48.0,4096.0)
+      input.minHeight=dp(minimum)
+      input.background=s.shape(activity,fieldsStyle);s.padding(input,fieldsStyle.opt("padding"))
+      s.applyText(input,group(typography,"field"))
+      if(multiline)input.gravity=Gravity.TOP or Gravity.START
+      input.hint=s.text(f,"placeholder");input.setHintTextColor(s.color(group(typography,"placeholder").opt("color"),Color.GRAY))
+      identify(input,f)
+      if(input.contentDescription==null)input.contentDescription=s.text(f,"label")?:s.text(f,"placeholder")
+      val max=(f.opt("maxLength") as? Number)?.toInt()?.coerceIn(1,16384)
+      input.setText(s.truncate(s.text(f,"value")?:"",max?:16384))
+      if(max!=null)input.addTextChangedListener(object:TextWatcher{
+        private var changing=false
+        override fun beforeTextChanged(v:CharSequence?,start:Int,count:Int,after:Int){}
+        override fun onTextChanged(v:CharSequence?,start:Int,before:Int,count:Int){}
+        override fun afterTextChanged(v:Editable?){
+          if(v==null||changing||BaseInputConnection.getComposingSpanStart(v)>=0||v.length<=max)return
+          changing=true;val clipped=s.truncate(v.toString(),max);v.replace(0,v.length,clipped);changing=false
+        }
+      })
+      fields.add(f to input);append(card,input)
+    }
+    val error=s.label(activity,"",group(typography,"error"),14.0,Color.RED).apply{visibility=View.GONE;accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE}
+    append(card,error)
+    val buttons=LinearLayout(activity)
+    val actions=values("actions")
+    val available=activity.resources.displayMetrics.widthPixels-dp(32.0)
+    val width=minOf(s.width(activity,surface.opt("width"),available.coerceAtLeast(1),360.0),s.width(activity,surface.opt("maxWidth"),available.coerceAtLeast(1),440.0))
+    val mode=s.text(actionsStyle,"layout")?:"auto"
+    val fits=(width-card.paddingLeft-card.paddingRight-dp(s.number(actionsStyle.opt("gap"),8.0))*((actions.size-1).coerceAtLeast(0)))/actions.size.coerceAtLeast(1)>=dp(112.0)&&activity.resources.configuration.fontScale<1.5f
+    val row=mode!="column"&&fits&&(mode=="row"||actions.size<=2)
+    buttons.orientation=if(row)LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+    val appearances=group(actionsStyle,"appearances")
+    actions.forEachIndexed{index,a->
+      val appearance=group(appearances,s.text(a,"appearance")?:s.text(a,"role")?:"default")
+      val style=s.merge(group(typography,"action"),group(appearance,"text"))
+      val button=Button(activity).apply{
+        text=s.text(a,"title")?:"";isAllCaps=false;setSingleLine(!actionsStyle.optBoolean("wrap",true))
+        s.applyText(this,style,16.0,Color.WHITE);gravity=Gravity.CENTER
+        background=s.shape(activity,appearance,Color.DKGRAY,s.number(actionsStyle.opt("radius"),10.0,max=512.0))
+        minHeight=dp(s.number(actionsStyle.opt("minHeight"),48.0,48.0,512.0));identify(this,a)
+        isEnabled=!a.optBoolean("disabled")&&!a.optBoolean("loading");if(!isEnabled)alpha=.55f
+        setOnClickListener{
+          if(finished)return@setOnClickListener
+          val result=mutableMapOf<String,String>()
+          for((f,input) in fields){
+            if(BaseInputConnection.getComposingSpanStart(input.text)>=0)return@setOnClickListener
+            val value=s.truncate(input.text.toString(),(f.opt("maxLength") as? Number)?.toInt()?.coerceIn(1,16384)?:16384)
+            if(a.optBoolean("validatesFields",s.text(a,"role")!="cancel")&&f.optBoolean("required")&&value.isBlank()){
+              error.text=s.text(f,"validationMessage")?:s.text(fieldsStyle,"validationMessage")?:"Please complete all required fields."
+              error.visibility=View.VISIBLE;input.requestFocus();return@setOnClickListener
+            }
+            s.text(f,"id")?.let{result[it]=value}
+          }
+          val id=s.text(a,"id")?:return@setOnClickListener
+          end("programmatic",mapOf("status" to "action","actionId" to id,"values" to result))
+        }
+      }
+      val item:View=if(a.optBoolean("loading"))FrameLayout(activity).apply{
+        addView(button,FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT))
+        addView(ProgressBar(activity).apply{isIndeterminate=true;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO},FrameLayout.LayoutParams(dp(20.0),dp(20.0),Gravity.END or Gravity.CENTER_VERTICAL))
+      }else button
+      val gap=dp(s.number(actionsStyle.opt("gap"),8.0,max=512.0))
+      buttons.addView(item,LinearLayout.LayoutParams(if(row)0 else ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT,if(row)1f else 0f).apply{if(index>0){if(row)marginStart=gap else topMargin=gap}})
+    }
+    append(card,buttons,0)
+    scroll.addView(card)
+    // Entire card scrolls when height is constrained; footer remains reachable.
+    val back=d.options.optBoolean("dismissOnBack",true);val backdrop=d.options.optBoolean("dismissOnBackdrop",false)
+    val b=group(d.theme,"backdrop")
+    val color=s.color(b.opt("color"),Color.BLACK)
+    val alpha=(Color.alpha(color)*s.number(b.opt("opacity"),.4,max=1.0)).toInt()
+    val root=FrameLayout(activity)
+    root.setBackgroundColor(Color.argb(alpha,Color.red(color),Color.green(color),Color.blue(color)))
+    root.setOnClickListener{if(backdrop)end("backdrop",null)}
+    root.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    scroll.isClickable=true
+    root.addView(scroll,FrameLayout.LayoutParams(width,ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.CENTER))
+    // Recompute on IME, rotation and available window height. Keep entire footer reachable.
+    root.addOnLayoutChangeListener{_,left,top,right,bottom,_,_,_,_->
+      val availableWidth=(right-left-dp(16.0)).coerceAtLeast(1)
+      val availableHeight=(bottom-top-dp(16.0)).coerceAtLeast(1)
+      val w=minOf(s.width(activity,surface.opt("width"),availableWidth,360.0),s.width(activity,surface.opt("maxWidth"),availableWidth,440.0))
+      val h=s.width(activity,surface.opt("maxHeight"),availableHeight,availableHeight/activity.resources.displayMetrics.density.toDouble())
+      val desired=card.measuredHeight.coerceAtLeast(1)
+      val params=scroll.layoutParams as FrameLayout.LayoutParams
+      val nextHeight=if(desired>h)h else ViewGroup.LayoutParams.WRAP_CONTENT
+      if(params.width!=w||params.height!=nextHeight){params.width=w;params.height=nextHeight;scroll.layoutParams=params}
+    }
+    dialog.setContentView(root)
+    dialog.setCancelable(back);dialog.setCanceledOnTouchOutside(false)
+    dialog.setOnKeyListener{_,key,event->if(key!=KeyEvent.KEYCODE_BACK)false else{if(back&&event.action==KeyEvent.ACTION_UP)end("back",null);true}}
+    dialog.setOnCancelListener{end("back",null)}
+    dialog.setOnDismissListener{end("hostLost",null)}
+    dialog.show()
+    dialog.window?.apply{
+      setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+      clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+      setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+      setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT)
+    }
+    return dialog
+  }
+  fun animateIn(completion:()->Unit)=s.animate(card,group(d.theme,"animation"),completion=completion)
+  private fun end(reason:String,result:Map<String,Any>?){if(finished)return;finished=true;finish(reason,result)}
+}

@@ -2,20 +2,20 @@
 
 Last planning update: 2026-12-01.
 Baseline: `2b5b4f9649cc6526ca809c3d2ef9ab45252b7d46` (master after PR #1 merge).
-Scope: Burnt library only. Part 01/02/03 implementation in progress; no consuming-app changes.
+Scope: Burnt library only. Part 01/02/03/04 implementation in progress; no consuming-app changes.
 
 | Part | Status | Evidence |
 |---|---|---|
 | 01 Foundation | BLOCKED / IN PROGRESS | Compatibility slice, fixture and probe authored; native/JS gate not verified |
 | 02 Theme engine | IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED | TypeScript strict smoke, 25 Jest tests, and Kotlin/JVM fixture PASS; frozen install/Swift/native gate pending |
 | 03 Coordinator | IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED | Swift/Kotlin pure lane suites PASS; host compilation/UI/runtime gate open |
-| 04 Dialog renderer | NOT STARTED | Existing basic dialogs are baseline only |
+| 04 Dialog renderer | IMPLEMENTED CANDIDATE / VERIFICATION PENDING | Native renderers, public bridge, admission tests; device gate open |
 | 05 Toast renderer | NOT STARTED | Legacy paths only |
 | 06 Lifecycle | NOT STARTED | No new state-machine tests |
 | 07 Theme Lab | NOT STARTED | Legacy example only |
 | 08 Release | NOT STARTED | No modern release/performance evidence |
 
-Current focus: Part 03 on feat/part-03-overlay-coordinator, stacked on Part 02. Maintainer explicitly authorized continuation despite open Part 01/02 verification; G1 is not passed; no merge/release implied. Previous PR #1 native smoke result applies only to prior environment.
+Current focus: Part 04 on feat/part-04-dialog-renderer, stacked on Part 03. Maintainer authorized Parts 04 and 05 in order. Maintainer explicitly authorized continuation despite open Part 01/02 verification; G1 is not passed; no merge/release implied. Previous PR #1 native smoke result applies only to prior environment.
 
 ## Open issues / decisions
 - Select exact supported RN/Expo versions and bridge strategy after compatibility spike.
@@ -59,3 +59,8 @@ Part / status / commit / changes / tests actually run / evidence / blockers / de
 ### Part 03 observed CI evidence
 - Tested SHA 1b92d4c8ae49e454f14eabd46ba075c6a090cabd, [coordinator run](https://github.com/caglar09/burnt/actions/runs/46662591063): [Kotlin/JVM lane test](https://github.com/caglar09/burnt/actions/runs/46662591063/job/142695848051) PASS (Kotlin 2.4.21/JDK 17), [Swift lane test](https://github.com/caglar09/burnt/actions/runs/46662591063/job/142695848233) PASS (Swift 6.4.3 Linux). These verify state logic, not native host behavior.
 - Existing JS PR workflow [job](https://github.com/caglar09/burnt/actions/runs/46662625157/job/142695966502) reported PASS; non-frozen dependency workflow is not reproducibility proof. UIKit SDK typecheck queued; standalone Android SDK compile job added, result pending. Full Expo bridge/app builds and actual devices still unverified. No gate closure.
+
+## Part 04 handoff (2026-12-01)
+- Base 6483533794e0a006f42bb331a53f01e0875428cc. Part 03 standalone host SDK checks PASS ([run](https://github.com/caglar09/burnt/actions/runs/46662926465)), old native smoke iOS/Android PASS ([run](https://github.com/caglar09/burnt/actions/runs/46662942003)); modern foundation run FAILED ([run](https://github.com/caglar09/burnt/actions/runs/46662941996)). No device/runtime proof.
+- Custom UIKit/Android Views dialog, styling helpers, resource references, role/appearance, field validation, loading, scroll and input; public v2 dialog bridge and events. Candidate native dialog capability true, resume/toast false. Legacy cross-path mutual exclusion. Native UI checks pending; no production certification.
+- New admission tests and SDK compile jobs, fixture and PART_04_VERIFICATION.md. Remaining gaps recorded there. Part 05 authorized separately by maintainer; no gate closure/merge/release.

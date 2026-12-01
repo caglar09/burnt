@@ -102,3 +102,11 @@ No renderer capability flag or acceptance gate marked PASS from source alone.
 | P03 UIKit SDK typecheck | QUEUED | [job](https://github.com/caglar09/burnt/actions/runs/46662591063/job/142695847710) |
 | P03 Android SDK host compile | PENDING | Added independent compile job; no runtime proof |
 | P03 native integration and device UI | NOT RUN | G1 and host runtime gate remain open |
+
+## Part 04 evidence
+| Case | Status | Evidence |
+|---|---|---|
+| P04 earlier Part03 SDK host compile | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46662926465), prior SHA only |
+| P04 renderer source | CANDIDATE IMPLEMENTED | Swift/Kotlin CustomDialogV2, OverlayStyleV2, public native API |
+| P04 admission/SDK/app build | PENDING | Renderer and coordinator CI, actual results required |
+| P04 device dialog token/input/RTL/accessibility | NOT RUN | PART_04_VERIFICATION.md |

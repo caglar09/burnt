@@ -17,6 +17,7 @@ class OverlayCoordinator : Application.ActivityLifecycleCallbacks {
       promise.resolve(result)
     }
   }
+  val isBusy get() = current != null || queue.isNotEmpty()
   private var current: Request? = null
   private val queue = ArrayDeque<Request>()
   private var dialog: Dialog? = null

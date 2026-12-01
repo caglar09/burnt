@@ -20,6 +20,7 @@ final class OverlayCoordinator {
     }
   }
 
+  var isBusy: Bool { active != nil || !pending.isEmpty }
   private var active: Request?
   private var pending: [Request] = []
   private var overlayWindow: UIWindow?
