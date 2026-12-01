@@ -69,3 +69,14 @@ Part 02 contract review and actual results pending. No acceptance checkbox marke
 | P02 package build/Jest | NOT RUN (skipped) | Frozen dependency install failed. |
 | P02 Swift envelope | QUEUED | No result at inspection. |
 | P02 independent TS smoke | PENDING | Added to v2-contract workflow; not equivalent to full package build. |
+
+### Subsequent observed CI
+| Case | Status | Evidence |
+|---|---|---|
+| P02 independent strict TS compile + Node smoke | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46658979023/job/142683022785), SHA 0a84b33; exact commands in verification doc. |
+| P02 Kotlin/JVM shared fixture | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46658979023/job/142683022935), SHA 0a84b33. |
+| P02 package build + Jest (non-frozen existing workflow) | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46658718145/job/142682114463), PR merge SHA 76aa818, 4 suites / 25 tests. Not reproducible-install evidence. |
+| P02 frozen install | FAIL | [job](https://github.com/caglar09/burnt/actions/runs/46658979023/job/142683022292); lockfile still needs Part 01 correction. |
+| P02 Swift fixture | QUEUED | [job](https://github.com/caglar09/burnt/actions/runs/46658979023/job/142683022667); no PASS claimed. |
+
+No native app, UI, resource resolution, or web runtime PASS inferred from these checks. G1 is open; contract review pending.

@@ -1,6 +1,6 @@
 # Part 02 — Public API & theme engine
 
-Status: IMPLEMENTED CANDIDATE / VERIFICATION PENDING. Depends on: 01 / G1 (maintainer exception to start implementation; gate not passed). Read [master plan](../MASTER_PLAN.md), [architecture](../ARCHITECTURE.md), [API](../API_CONTRACT.md), [theme](../THEME_CONTRACT.md), [lifecycle](../OVERLAY_LIFECYCLE.md), [acceptance](../ACCEPTANCE_CRITERIA.md) and [state](../PROJECT_STATE.md).
+Status: IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED. Depends on: 01 / G1 (maintainer exception to start implementation; gate not passed). Read [master plan](../MASTER_PLAN.md), [architecture](../ARCHITECTURE.md), [API](../API_CONTRACT.md), [theme](../THEME_CONTRACT.md), [lifecycle](../OVERLAY_LIFECYCLE.md), [acceptance](../ACCEPTANCE_CRITERIA.md) and [state](../PROJECT_STATE.md).
 
 ## Work
 Finalize API and theme contracts; decide merge/reset semantics, color/unit formats, ID/instance IDs, error/result/event schemas, loading ownership, queue bounds, duration/Unicode metric. Implement JS registry, immutable snapshots, typed descriptors, validation, capability-safe optional module load and handle/event abstraction; define platform schema fixtures; keep legacy paths. Native data conversion boundary independent of renderer.
@@ -25,3 +25,5 @@ Record commit, changed files, exact commands, platform/version/device, observed 
 - Implemented candidate TypeScript API, registry/configure/registerTheme/resolveTheme, immutable snapshot, strict theme/descriptor validation, version and method gated capabilities, v2 handles/events and native envelope definitions. New renderer calls intentionally unsupported by current native binaries.
 - Added shared fixtures and JS/Swift/Kotlin tests; exact commands in [contract verification](../PART_02_VERIFICATION.md). No native window/renderer or app-specific code.
 - Review ADR-017–021 and actual checks before starting Part 03. Part 01 tests remain deferred, not waived. Do not mark verification complete until results recorded.
+
+Observed verification: standalone strict TypeScript/Node smoke PASS; Kotlin/JVM fixture PASS; package build and 25 Jest tests PASS under pre-existing non-frozen CI. Frozen install FAIL; Swift pending. See acceptance evidence for exact SHAs and run links. No native application build/runtime assertion.

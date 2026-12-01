@@ -7,7 +7,7 @@ Scope: Burnt library only. Part 01/02 implementation in progress; no consuming-a
 | Part | Status | Evidence |
 |---|---|---|
 | 01 Foundation | BLOCKED / IN PROGRESS | Compatibility slice, fixture and probe authored; native/JS gate not verified |
-| 02 Theme engine | IMPLEMENTED CANDIDATE / VERIFICATION PENDING | Typed v2 registry, validation, descriptors, capability and handle transport; native renderer unsupported |
+| 02 Theme engine | IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED | TypeScript strict smoke, 25 Jest tests, and Kotlin/JVM fixture PASS; frozen install/Swift/native gate pending |
 | 03 Coordinator | NOT STARTED | Existing fork coordinator is baseline only |
 | 04 Dialog renderer | NOT STARTED | Existing basic dialogs are baseline only |
 | 05 Toast renderer | NOT STARTED | Legacy paths only |
@@ -44,3 +44,8 @@ Part / status / commit / changes / tests actually run / evidence / blockers / de
 - Kotlin/JVM shared envelope test PASS ([job](https://github.com/caglar09/burnt/actions/runs/46658608109/job/142681725373)); not an Android app build.
 - Full JS job FAIL at frozen dependency install: "Your lockfile needs to be updated"; TypeScript package build and Jest skipped ([job](https://github.com/caglar09/burnt/actions/runs/46658608109/job/142681724830)). Root lockfile remains a Part 01 blocker. No lockfile integrity checks weakened.
 - Swift job was queued when inspected. Independent TypeScript smoke job added to separate v2 checks from package install; results pending.
+
+### Subsequent Part 02 CI evidence
+- [V2 contract run](https://github.com/caglar09/burnt/actions/runs/46658979023), SHA 0a84b33391e399e2078bc2eab212e6016959fc13: standalone strict TypeScript 5.8.3 compile and Node smoke PASS ([job](https://github.com/caglar09/burnt/actions/runs/46658979023/job/142683022785)); Kotlin/JVM envelope fixture PASS ([job](https://github.com/caglar09/burnt/actions/runs/46658979023/job/142683022935)). Swift queued at inspection. Frozen JS install still failed.
+- [Existing JS PR workflow](https://github.com/caglar09/burnt/actions/runs/46658718145/job/142682114463), merge SHA 76aa818 from 78ad703 into Part 01 base: `corepack yarn install --no-frozen-lockfile` (existing workflow), `corepack yarn build` and Jest PASS, 4 suites / 25 tests (theme, overlay, dialog, native module). This is functional evidence only; non-frozen install does not resolve reproducibility. No integrity setting weakened by Part 02.
+- G1 remains open and Swift/native device integration not verified. Documentation-only evidence commit does not alter tested source. Part 02 contract review still pending; no merge or Part 03.
