@@ -1,0 +1,27 @@
+# Compatibility matrix and evidence
+
+## Baseline facts (at 2b5b4f9649cc6526ca809c3d2ef9ab45252b7d46)
+- package 0.12.0, Expo Modules dependency and peer Expo; example Expo SDK 47 / RN 0.70.5.
+- iOS podspec includes ExpoModulesCore, SPAlert, SPIndicator; existing Android library uses Expo Modules Gradle.
+- Earlier PR #1 had successful legacy JS contract tests, iOS simulator smoke build and Android Burnt Kotlin compile. User reported the initial dialog works; no recorded device matrix. Not evidence of modern RN compatibility.
+- Example dependency currently points to a published Burnt version; ensure fixtures actually consume the local fork JS AND native sources before making claims. Current workflows do not prove app release builds or runtime behavior.
+- Lockfile/runner versions need reproducibility review; do not disable integrity checks.
+
+## Target matrix (all pending)
+| Configuration | Build | Runtime |
+|---|---|---|
+| Existing legacy example (regression if supported) | pending | pending |
+| RN 0.83.x + matching Expo Modules, New Architecture, iOS static frameworks, bare host | pending | pending |
+| RN 0.83.x + matching Expo Modules, New Architecture, Android bare host | pending | pending |
+| Modern matching Expo SDK development build iOS/Android | pending | pending |
+| iOS simulator and physical iPhone/iPad, minimum and current supported OS | pending | pending |
+| Android emulator and physical device, minimum and recent supported API incl. low-memory | pending | pending |
+| Android release minification/resource shrink | pending | pending |
+| Missing/older native module, web legacy paths | pending | pending |
+
+Part 01 selects exact RN patch, Expo SDK/Core versions and supported OS ranges using official compatibility docs at implementation time. Do not imply support for all RN versions or architectures. Modern RN New Architecture and old architecture compatibility are separate claims; if old architecture is not supported by a selected RN version, test applicable older host separately or document limitation. Expo Go cannot load a custom native fork unless bundled; use development build. Bare app fixture is generic and contained in this repository. No consumer repository work.
+
+## Build/test recording
+Pin versions, toolchain, lockfiles, install commands and native autolinking path; exercise debug AND release, static frameworks on iOS, minification/shrinking on Android, local package/tarball installation and module discovery. Record artifact/log links, test SHA, OS/architecture, real device vs simulator. Verify exported JS matches native API version. Unavailable host/toolchain is blocker or explicit supported-scope limitation; do not mark verified.
+
+Reference docs to consult: https://docs.expo.dev/bare/installing-expo-modules/ ; https://docs.expo.dev/versions/latest/ ; https://reactnative.dev/docs/turbo-native-modules-introduction ; https://developer.apple.com/documentation/uikit/uiwindow ; https://developer.android.com/reference/android/view/WindowManager.LayoutParams .

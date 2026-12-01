@@ -1,0 +1,56 @@
+# Generic theme contract (proposed)
+
+The same JSON-compatible contract is accepted by both platforms. No consumer names, assets, or business themes in Burnt. Keep built-in default appearance and locale-neutral configuration; callers inject localized labels and validation strings. Legacy fallback labels remain backward compatible; document them and allow overrides.
+
+## Registry and merge
+Merge immutable snapshots: built-in defaults -> global kind theme -> named theme -> per-call override. Register named dialog/toast themes once, allow atomic replacement; future requests see new versions, existing queued/visible requests retain snapshot unless explicitly updated. Unknown theme id is a typed error. Deep merge plain objects only, arrays replaced (not concatenated), undefined omitted, null only resets explicitly nullable tokens. Validate finite numbers, bounds, known enums, colors and allowed keys; ignore or report unknown keys by documented policy. No functions, React nodes, remote resources or prototype pollution keys in descriptors. Configuration readiness must be awaitable before native requests; avoid races on startup.
+
+```ts
+type BurntIcon =
+ | { type: 'none' }
+ | { type: 'sfSymbol'; name: string; tint?: string; size?: number; fallback?: AssetIcon }
+ | AssetIcon;
+type AssetIcon = {
+ type: 'asset'; ios?: string; android?: string;
+ tint?: string; size?: number; mode?: 'template' | 'original';
+};
+type BurntTextStyle = {
+ font?: { ios?: { family: string }; android?: { resource: string }; fallback?: 'system' };
+ fontSize?: number; fontWeight?: string; color?: string;
+ lineHeight?: number; numberOfLines?: number; alignment?: 'start' | 'center' | 'end';
+};
+type Insets = number | { top?: number; right?: number; bottom?: number; left?: number };
+type Width = number | 'full' | `${number}%`;
+```
+SF Symbols are iOS-specific; Android uses declared fallback or deterministic neutral/no-icon fallback. App-bundled assets only: iOS asset catalog/PDF or image; Android drawable/vector with resource keep rules for dynamic lookup. Font names/resource identifiers may differ by platform; use system fallback and bounded cache. Missing assets/fonts produce non-sensitive diagnostics and safe fallback. Do not hard-code application assets. URI support deferred.
+
+## Dialog token groups
+| Group | Target tokens |
+|---|---|
+| surface | backgroundColor, cornerRadius, padding, width, maxWidth, maxHeight, borderColor, borderWidth |
+| backdrop | color, opacity |
+| layout | variant standard/watermark/leading; spacing, scrollable, content alignment |
+| icon | descriptor, placement top/watermark/leading, size, opacity, tint |
+| header | separator visible/color/width, spacing |
+| typography | title, message, action, field text/placeholder/error styles |
+| actions | layout auto/row/column, gap, minHeight, radius, named appearance variants (fill/border/text), wrap |
+| fields | background, border, radius, minHeight, textareaHeight, placeholder, validation message |
+| animation | duration, transition, reduce-motion behavior |
+| accessibility | labels and identifier policy (not user-visible identity) |
+
+Keep role (default/cancel/destructive) separate from appearance (arbitrary registered name); support legacy warning style without expanding business enums. Allow optional title without reserving empty layout. Use scrollable content region and reachable footer, adapt to keyboard and small heights; if fixed footer cannot fit, use documented accessible fallback. Long localized titles wrap; accessibility scaling may switch row to column. Minimum interactive targets 44pt/48dp unless larger OS scaling requires more.
+
+## Toast tokens
+| Group | Target tokens |
+|---|---|
+| layout | native/pill/banner; position top/bottom; safe-area offset; width/maxWidth |
+| surface | backgroundColor, cornerRadius, padding, border, shadow |
+| typography | titleStyle, messageStyle, maxLines, wrap, truncation policy |
+| icon | descriptor, size, tint |
+| interaction | tapToDismiss, swipeToDismiss, animation, reduce motion |
+| overlay | toastLayer above/below dialog, no input focus stealing |
+
+Defaults may differ by platform only where documented. Semantic parity is required; identical physical pixels are not promised. Logical units: iOS pt / Android dp; text iOS scaled pt / Android sp. Width percentages refer to usable safe-area/window width; max constraints win. Opacity 0–1, radius/insets nonnegative, text styles allow Dynamic Type/font scale. No arbitrary negative offsets or unlimited images. Keep design examples generic and free of application assets.
+
+## Contract tests
+Golden normalized payloads shared between JS and native fixtures; merge precedence, snapshots, null/undefined, arrays, color parsing (document hex format/alpha), invalid units/limits, missing assets, resource shrink, font fallback, large font, RTL-safe layout, theme updates and legacy default rendering. Part 02 finalizes precise schemas and records decisions; later parts may not introduce unreviewed tokens.

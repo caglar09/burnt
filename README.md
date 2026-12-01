@@ -335,3 +335,7 @@ along the way.
 
 Expo Modules made this so easy to build, and all with Swift – no Objective C.
 It's my first time writing Swift, and it was truly a breeze.
+
+## Native Overlay SDK roadmap (fork)
+
+The next-generation native overlay work is planned in [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md). The [API contract](docs/API_CONTRACT.md) and [theme contract](docs/THEME_CONTRACT.md) describe proposed features, not currently shipped APIs. See [project state](docs/PROJECT_STATE.md) for implementation progress and [agent instructions](AGENTS.md) for contribution workflow.

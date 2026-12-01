@@ -1,0 +1,37 @@
+# Acceptance criteria / release gates
+
+All unchecked; implementation not started. Each check requires linked evidence with commit, environment and actual result. Use PASS/FAIL/BLOCKED/NOT RUN, never infer runtime from compile.
+
+## Foundation / contract
+- [ ] Generic modern Expo and bare RN fixtures install this fork, debug and release compile on iOS/Android; static frameworks and New Architecture verified.
+- [ ] Android public app-scoped toast host feasibility over existing RN Modal and nested windows; later modal, touch passthrough and IME tested.
+- [ ] Existing public API/defaults and legacy web behavior preserved; missing/old native module import safe, capability version checks tested.
+- [ ] Shared schema fixtures, theme merge, validation, registry snapshots and resource fallbacks pass on both platforms.
+- [ ] No consuming-app imports, business rules, assets or deployment code.
+
+## Dialog
+- [ ] Standard, watermark (size/opacity/tint/placement), leading layouts; optional title, separator, surface, backdrop, width constraints.
+- [ ] Custom bundled font/asset, named appearances and role separation; one/two/four actions; long labels wrap and layout adapts.
+- [ ] Text and textarea, placeholder, optional empty values, required/localized validation, maxLength/IME/Unicode, keyboard type, capitalization.
+- [ ] Loading/disabled state and duplicate tap protection; result values correct; specific dismiss, dismissAll, queue policies.
+- [ ] Long content scroll, reachable actions with keyboard, landscape/tablet, accessibility scaling and focus restoration.
+- [ ] Dialog and actions/fields have testID separate from screen-reader labels; accessibility modal semantics and keyboard/back controls.
+
+## Toast and coexistence
+- [ ] Native custom banner and pill, top/bottom, safe area, colors, width, text wrap, icons, custom typography, radius, padding, tap/swipe and haptic where supported.
+- [ ] Existing RN Modal/bottom sheet + nested modal; toast after dialog and dialog after toast; new modal while toast visible, both layer policies.
+- [ ] Toast never steals text input focus or blocks touches outside banner; no system overlay permission.
+- [ ] Handle id/instance id, update, explicit dismiss, duration 0, timeout, ordered shown/hidden events, stale event isolation, no unbounded burst queue.
+- [ ] Background/foreground and scene/activity lifecycle; configured resume restores process-local input without retaining native host or replaying actions.
+- [ ] Legacy alert/toast regression across platforms; limitations of legacy events explicitly documented.
+
+## QA and release
+- [ ] Stress scenarios in lifecycle spec and performance budgets measured on release devices; no leak/ANR/crash; raw evidence.
+- [ ] VoiceOver/TalkBack, large fonts, reduced motion, RTL-safe layout, localization and release asset shrinking verified.
+- [ ] Theme Lab covers every public feature and failure case; integration guide for bare RN and Expo, known limitations and code samples.
+- [ ] Reproducible CI, package tarball inspection/install, license/attribution retained, version/changelog and release candidate tested.
+- [ ] No stale timers/observers/runtime promises; diagnostics omit sensitive content.
+- [ ] Maintainer approval before publication or merge; no registry publish or production rollout implied by completing docs.
+
+## Evidence format
+Case ID | part | commit | host and OS | debug/release | command or steps | expected | observed | status | evidence link. Manual tests record device and result, not a generic checkmark. All P0 cases must pass; explicit approved scope decisions for optional features; no waived undisclosed regressions.

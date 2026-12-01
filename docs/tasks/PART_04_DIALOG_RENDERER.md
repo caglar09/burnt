@@ -1,0 +1,22 @@
+# Part 04 — Custom dialog renderer
+
+Status: NOT STARTED. Depends on: 03. Read [master plan](../MASTER_PLAN.md), [architecture](../ARCHITECTURE.md), [API](../API_CONTRACT.md), [theme](../THEME_CONTRACT.md), [lifecycle](../OVERLAY_LIFECYCLE.md), [acceptance](../ACCEPTANCE_CRITERIA.md) and [state](../PROJECT_STATE.md).
+
+## Work
+Implement standard/watermark/leading, optional title, scroll content and reachable footer, separators, custom resources/fonts, role vs appearance and button wrap; text/textarea, localization, validation, loading/disabled, keyboard/IME, test identifiers/accessibility. Use shared schema and coordinator. Native dismissal completes before result. Preserve existing dialog defaults and wrappers.
+
+## Change boundaries
+dialog renderer and resource helpers, dialog tests and examples; coordinate shared assets/schema ownership. No toast renderer changes, arbitrary JSX or business callbacks. Advanced field widgets outside scope.
+
+## Verification
+Golden payload/layout tests; one/two/four actions; no title, long text, multiline/empty prompt, maxLength and IME composition, required validation, loading/double tap, specific dismiss; large fonts, RTL, keyboard, landscape, accessibility. Native builds and visual evidence.
+
+## Exit criteria
+All generic dialog token groups supported on both platforms.
+- [ ] Required changes complete and reviewed against shared contract.
+- [ ] Relevant actual checks and native/runtime evidence recorded; failures/blockers explicit.
+- [ ] PROJECT_STATE, acceptance evidence and decision log updated; focused commit created.
+- [ ] Dependency gate met before next part; no unsupported claims.
+
+## Handoff
+Record commit, changed files, exact commands, platform/version/device, observed results, evidence links, known limitations and next task. Mark unavailable tests NOT RUN/BLOCKED. Follow [agent instructions](../../AGENTS.md).

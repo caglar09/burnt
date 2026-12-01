@@ -1,0 +1,30 @@
+# Architecture
+
+## Layering and responsibilities
+Consumer -> public TypeScript API -> validation/Theme Resolver/Request Manager/Event Registry -> transport adapter -> platform-native coordinator -> dialog/toast renderer and resource resolver. No React root or JSX is mounted by native overlays. Keep SDK independent of the consuming app's business semantics. Generic defaults and caller-provided strings/assets are allowed.
+
+- JS API: normalized immutable descriptors, safe capability lookup, handles, event subscriptions, theme snapshots; no UI rendering.
+- Transport: Expo Modules initially; isolate Promise/event conversion from native core. Native core completion handlers and data structures must not depend on Expo where practical. TurboModule transport is an alternative only if compatibility evidence justifies porting; no two competing transports in initial release.
+- Coordinator: native main/UI-thread serialized state, host ownership, request identity, ordering, bounded queues, lifecycle, exactly-once settlement and disposal. Dialog and toast lanes are separate, sharing a presentation context and ordering policy.
+- Renderers: Swift/UIKit, Kotlin/Android Views; native controls, animations, layout and accessibility. No SwiftUI, Compose, Fabric component or C++ renderer required.
+- Resource resolver: host-supplied bundled asset/font resolution with bounded caches and safe fallback; no remote loading.
+- Events: versioned terminal reason and instance identity; no sensitive content in diagnostics.
+
+## iOS
+Use scene-bound UIWindow hosts, not one global window. Resolve an eligible foreground scene, with explicit host selection where multiple scenes are ambiguous; never choose an unrelated scene silently. Interactive dialog window can become key when needed; retain weak prior key window and restore only if still valid in the same scene. Toast host is non-key, touch passthrough outside the banner, no dimming; never steal IME focus. Use scene lifecycle and disconnect notifications. Window levels relative to app windows; not a promise to cover OS permission UI or keyboard. Validate both toastLayer policies, nested presentation, and newer modal opened after toast. Lazy/reusable hosts with teardown and memory warning cleanup.
+
+## Android
+Activity-backed Dialog window for interactive dialogs. Elevation in Activity.decorView cannot cross a separate RN Modal window. Validate an app-scoped non-focusable, non-dimming, banner-sized native window using public WindowManager/Dialog APIs and valid token; outside touches pass through, banner touches may dismiss, no SYSTEM_ALERT_WINDOW. Verify topmost application dialog host and IME behavior; compare PopupWindow/explicit host attachment if necessary. No private window reflection; if no public solution covers a host, report unsupported behavior or use explicit host integration with documented limits (G1 decision). Handle bad tokens, destroyed/paused activities, insets and configuration changes. Do not claim universal z-order; document tested window contexts. Android Views, not ToastAndroid, for custom banners/pills; keep legacy system path.
+
+## Boundaries and coexistence
+Legacy alert/toast/dismissAllAlerts and existing dialog wrappers remain available. Do not claim custom lifecycle events for legacy SPIndicator/ToastAndroid unless supported. New handles use custom renderers. One active dialog and one active toast per supported context by default. Shared ordering policy does not mean one common FIFO. All mutations serialized on main/UI thread; no locks across callbacks, no native views retained when suspended. Do not call user JS callbacks under a native state lock.
+
+## Suggested modules (adjust after source audit)
+- src: public APIs, types, theme resolver, capability loader, handle/event registry, transport
+- ios/Overlay: host manager, coordinator, state model, dialog renderer, toast renderer, resources
+- android/.../overlay: corresponding modules, separate host strategies
+- example: Theme Lab and native-host scenarios; independent modern bare RN fixture if needed
+- tests: JS contract, native state machine, integration and benchmark fixtures
+
+## Failure behavior
+Typed errors for invalid descriptors, missing capability, unsupported host and rejected queue requests; terminal dismissal reasons for accepted requests. No force unwrap/unchecked cast on consumer data. No automatic business-action execution, no replay after process death, no permission outside app. Document limitations instead of pretending rendering parity.

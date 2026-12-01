@@ -1,0 +1,22 @@
+# Part 02 — Public API & theme engine
+
+Status: NOT STARTED. Depends on: 01 / G1. Read [master plan](../MASTER_PLAN.md), [architecture](../ARCHITECTURE.md), [API](../API_CONTRACT.md), [theme](../THEME_CONTRACT.md), [lifecycle](../OVERLAY_LIFECYCLE.md), [acceptance](../ACCEPTANCE_CRITERIA.md) and [state](../PROJECT_STATE.md).
+
+## Work
+Finalize API and theme contracts; decide merge/reset semantics, color/unit formats, ID/instance IDs, error/result/event schemas, loading ownership, queue bounds, duration/Unicode metric. Implement JS registry, immutable snapshots, typed descriptors, validation, capability-safe optional module load and handle/event abstraction; define platform schema fixtures; keep legacy paths. Native data conversion boundary independent of renderer.
+
+## Change boundaries
+src types/API/theme/transport, native descriptor definitions only, tests, docs. No broad window or renderer feature implementation; no app data; no remote image API.
+
+## Verification
+Unit tests for defaults, merge, invalid values, snapshot, optional module, old module, wrappers and shared payload fixtures. Typecheck and package build; contract review before 03.
+
+## Exit criteria
+Typed stable schema, validated theme resolution, safe capabilities and legacy behavior.
+- [ ] Required changes complete and reviewed against shared contract.
+- [ ] Relevant actual checks and native/runtime evidence recorded; failures/blockers explicit.
+- [ ] PROJECT_STATE, acceptance evidence and decision log updated; focused commit created.
+- [ ] Dependency gate met before next part; no unsupported claims.
+
+## Handoff
+Record commit, changed files, exact commands, platform/version/device, observed results, evidence links, known limitations and next task. Mark unavailable tests NOT RUN/BLOCKED. Follow [agent instructions](../../AGENTS.md).

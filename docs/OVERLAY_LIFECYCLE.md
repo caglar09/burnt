@@ -1,0 +1,35 @@
+# Overlay lifecycle and concurrency
+
+State changes occur on native main/UI thread; immutable request metadata and instance IDs prevent stale callbacks. A logical id can be reused; instanceId cannot. Context is eligible scene/activity plus runtime ownership. No global strong host references.
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued
+  queued --> presenting
+  presenting --> visible
+  visible --> suspended
+  suspended --> presenting
+  queued --> dismissing
+  presenting --> dismissing
+  visible --> dismissing
+  suspended --> dismissing
+  dismissing --> completed
+  completed --> [*]
+```
+
+Accepted request must have exactly one terminal result. Reject invalid or rejected-before-acceptance requests using typed errors. Settle result after view/window dismissal and focus restoration; cleanup native references before notifying caller or presenting next. Guard animation completions, timers, event emissions and callbacks by generation. Idempotent dismiss and dismissAll; atomically snapshot and drain requests, not subsequently created ones. Never invoke a cancel business action for replace, background or programmatic dismissal.
+
+## Dialog lane
+Default enqueue; bounded FIFO (initial engineering proposal 16 pending; finalize in Part 02). replace settles active instance with replaced, then new request becomes next; document queued policy, do not implicitly drop pending requests. reject returns ERR_DIALOG_ACTIVE. Explicit dismiss handles active or queued instance, including before presentation. Debounce repeat action taps; loading/disabled states must not permit duplicated result. Validation only for configured action role. Queue overflow rejects deterministically; no starvation or leaks.
+
+## Toast lane
+Default one visible per context; same logical ID update/replace with distinct generation when replaced. Coalesce identical pending notifications only when configured. Proposed bound 8 queued; short TTL for queued ephemeral messages (finalize in Part 02). Never serialize a burst of stale errors for minutes. Persistent duration 0 is custom-only; dismiss or replacement must release resources. Native timer starts at shown; monotonic time, cancel on dismiss/suspend/update as applicable. No repeating JS timers for animation. Tap/swipe restricted to banner, no outside interception. Dismiss reasons include timeout/tap/swipe/replaced/expired/lifecycle/programmatic.
+
+## Host lifecycle
+Default dismiss when host lost or backgrounded. Opt-in resume stores only descriptor, field values and owner metadata in process; release native view/window and cancel timers while suspended. Resume only in valid host, same runtime, same context or explicitly approved reattachment; preserve input and avoid duplicate shown/result (use resumed event). Activity recreation must not retain prior Activity. Scene disconnect and JS runtime destruction clean all resources. Process death does not restore promises or sensitive input. No stale automatic re-presentation; optional caller cancellation and age limit. System permission, keyboard and other foreground UI may temporarily change host state; distinguish inactive from background and define policy in tests. Native cleanup works even if JS is busy.
+
+## Events and diagnostics
+Subscribe before issuing requests; events include logical id, instanceId, monotonic sequence and reason. Shown exactly once for first display, resumed separately, hidden/failed terminal once (including never-shown cancel semantics). Reentrant callers are handled after state transition. Every promise reaches terminal state for surviving runtime; runtime shutdown releases references without trying to call a dead runtime. No prompt content in logs.
+
+## Required race tests
+Dismiss during presenting, rapid double tap, replace + delayed animation, duplicate id + stale timer, dismissAll + new request, host loss mid-queue, rotation, background while input focused, runtime reload, repeated event subscriptions, JS blocking after visible, toast while dialog and keyboard open, modal presented after toast. Assert queue bounds, event order, timer disposal, weak host release, exact-once result and no leaked callbacks.
