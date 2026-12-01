@@ -80,3 +80,15 @@ Part 02 contract review and actual results pending. No acceptance checkbox marke
 | P02 Swift fixture | QUEUED | [job](https://github.com/caglar09/burnt/actions/runs/46658979023/job/142683022667); no PASS claimed. |
 
 No native app, UI, resource resolution, or web runtime PASS inferred from these checks. G1 is open; contract review pending.
+
+## Part 03 evidence
+| Case | Status | Evidence |
+|---|---|---|
+| P03 maintainer continuation | RECORDED | Prior gates deferred; not passed. |
+| P03 pure native lanes | CANDIDATE IMPLEMENTED | Swift/Kotlin core, mirrored test suites; CI pending. |
+| P03 host/bridge | CANDIDATE IMPLEMENTED | iOS scene windows, Android Activity Dialog/decor, internal probe only. |
+| P03 iOS/Android app compile | NOT RUN | Prior frozen dependency lockfile and fixture validation remain blockers. |
+| P03 modal/IME/touch/ordering/focus restore | NOT RUN | Manual fixture scenarios in PART_03_VERIFICATION.md; Android later modal and below fallback limitations. |
+| P03 lifecycle/device/legacy regression | NOT RUN | No native runtime evidence. |
+
+No renderer capability flag or acceptance gate marked PASS from source alone.
