@@ -22,3 +22,5 @@ Native banner/pill over app modals with correct handles/events.
 Record commit, changed files, exact commands, platform/version/device, observed results, evidence links, known limitations and next task. Mark unavailable tests NOT RUN/BLOCKED. Follow [agent instructions](../../AGENTS.md).
 
 Candidate source: CustomToastV2 and ToastValidationV2, coordinator and public native bridge, integration fixture, admission and JS tests. See PART_05_VERIFICATION.md. Independent Android host compile and Swift/Kotlin admission passed on b57968d; device/modern app build and iOS SDK verification pending. No release gate closure.
+
+Latest source/test SHA 09526ac: native admission, lane tests, Android SDK compile and non-frozen package build/29 Jest tests passed. iOS renderer SDK/native smoke and device gates still open; see acceptance evidence. No source changed in evidence commit.
