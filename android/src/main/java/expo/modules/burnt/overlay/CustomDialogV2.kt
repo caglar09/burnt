@@ -121,7 +121,7 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
     p.bottomMargin=gap;parent.addView(view,p)
   }
   private fun identify(view:View,options:JSONObject){
-    view.tag=s.text(options,"testID")
+    OverlayAccessibilityV2.assign(view,s.text(options,"testID"))
     s.text(options,"accessibilityLabel")?.let{view.contentDescription=it}
   }
   fun show():Dialog {
@@ -129,7 +129,9 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
     scroll.clipToOutline=true
     card.orientation=LinearLayout.VERTICAL;s.padding(card,surface.opt("padding"),20.0)
     val access=group(d.theme,"accessibility")
-    card.tag=s.text(d.options,"testID")?:s.text(access,"identifier")
+    OverlayAccessibilityV2.assign(card,s.text(d.options,"testID")?:s.text(access,"identifier"))
+    OverlayAccessibilityV2.assign(scroll,OverlayAccessibilityV2.element(d.options,"scrollContainer"))
+    OverlayAccessibilityV2.assign(body,OverlayAccessibilityV2.element(d.options,"content"))
     card.contentDescription=s.text(d.options,"accessibilityLabel")?:s.text(access,"label")
     val header=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL}
     val texts=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL}
@@ -139,13 +141,16 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
       val style=group(typography,key)
       val label=s.label(activity,value,style,if(key=="title")20.0 else 16.0)
       if(key=="title"&&Build.VERSION.SDK_INT>=28)label.isAccessibilityHeading=true
+      OverlayAccessibilityV2.assign(label,OverlayAccessibilityV2.element(d.options,key))
       append(texts,label,0)
     }
     val iconStyle=group(d.theme,"icon")
     val icon=s.icon(activity,d.options,iconStyle)
+    if(icon!=null)OverlayAccessibilityV2.assign(icon,OverlayAccessibilityV2.element(d.options,"icon"))
     val variant=s.text(layout,"variant");val placement=s.text(iconStyle,"placement")
     if(icon!=null&&(variant=="watermark"||placement=="watermark")){
       val frame=FrameLayout(activity)
+      OverlayAccessibilityV2.assign(frame,OverlayAccessibilityV2.element(d.options,"watermark"))
       val n=dp(s.number(iconStyle.opt("size"),32.0,1.0,512.0))
       frame.addView(icon,FrameLayout.LayoutParams(n,n,Gravity.CENTER))
       frame.addView(texts,FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -166,14 +171,15 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
       val separator=group(headerStyle,"separator")
       append(headerRegion,header,if(separator.optBoolean("visible"))dp(s.number(layout.opt("spacing"),12.0,max=512.0)) else 0)
       if(separator.optBoolean("visible"))append(headerRegion,View(activity).apply{
+        OverlayAccessibilityV2.assign(this,OverlayAccessibilityV2.element(d.options,"separator"))
         setBackgroundColor(s.color(separator.opt("color"),Color.LTGRAY))
         layoutParams=LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(s.number(separator.opt("width"),1.0,max=32.0)))
       },0)
       append(card,headerRegion)
     }
-    s.text(d.options,"message")?.takeIf{it.isNotBlank()}?.let{append(body,s.label(activity,it,group(typography,"message"),16.0))}
+    s.text(d.options,"message")?.takeIf{it.isNotBlank()}?.let{append(body,s.label(activity,it,group(typography,"message"),16.0).apply{OverlayAccessibilityV2.assign(this,OverlayAccessibilityV2.element(d.options,"message"))})}
     for(f in values("fields")){
-      s.text(f,"label")?.let{append(body,s.label(activity,it,group(typography,"field")))}
+      s.text(f,"label")?.let{append(body,s.label(activity,it,group(typography,"field")).apply{OverlayAccessibilityV2.assign(this,OverlayAccessibilityV2.element(f,"label"))})}
       val multiline=s.text(f,"type")=="textarea"
       val input=EditText(activity)
       val keyboard=when(s.text(f,"keyboardType")){
@@ -227,6 +233,7 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
         }
       })
       val error=s.label(activity,"",group(typography,"error"),14.0,Color.RED).apply{visibility=View.GONE;accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE}
+      OverlayAccessibilityV2.assign(error,OverlayAccessibilityV2.element(f,"error"))
       fieldErrors[input]=error;append(body,error)
       fields.add(f to input);append(body,input)
       input.setOnFocusChangeListener { _,focused -> if(focused)input.post{reveal(input)} }
@@ -274,7 +281,7 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
       }
       val item:View=if(a.optBoolean("loading"))FrameLayout(activity).apply{
         addView(button,FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT))
-        addView(ProgressBar(activity).apply{isIndeterminate=true;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO},FrameLayout.LayoutParams(dp(20.0),dp(20.0),Gravity.END or Gravity.CENTER_VERTICAL))
+        addView(ProgressBar(activity).apply{isIndeterminate=true;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;OverlayAccessibilityV2.assign(this,OverlayAccessibilityV2.element(a,"loadingIndicator"))},FrameLayout.LayoutParams(dp(20.0),dp(20.0),Gravity.END or Gravity.CENTER_VERTICAL))
       }else button
       val gap=dp(s.number(actionsStyle.opt("gap"),8.0,max=512.0))
       buttons.addView(item,LinearLayout.LayoutParams(if(row)0 else ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT,if(row)1f else 0f).apply{if(index>0){if(row)marginStart=gap else topMargin=gap}})
@@ -290,6 +297,7 @@ internal class CustomDialogV2(private val activity:Activity,private val d:Overla
     root.setBackgroundColor(Color.argb(alpha,Color.red(color),Color.green(color),Color.blue(color)))
     root.setOnClickListener{if(backdrop)end("backdrop",null)}
     root.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    OverlayAccessibilityV2.assign(root,OverlayAccessibilityV2.element(d.options,"backdrop"))
     scroll.isClickable=true
     root.addView(scroll,FrameLayout.LayoutParams(width,ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.CENTER).apply{setMargins(dp(8.0),dp(8.0),dp(8.0),dp(8.0))})
     // Recompute on IME, rotation and available window height. Keep entire footer reachable.
