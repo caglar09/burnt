@@ -110,3 +110,18 @@ No renderer capability flag or acceptance gate marked PASS from source alone.
 | P04 renderer source | CANDIDATE IMPLEMENTED | Swift/Kotlin CustomDialogV2, OverlayStyleV2, public native API |
 | P04 admission/SDK/app build | PENDING | Renderer and coordinator CI, actual results required |
 | P04 device dialog token/input/RTL/accessibility | NOT RUN | PART_04_VERIFICATION.md |
+
+### Observed renderer CI
+| Case | Status | Evidence |
+|---|---|---|
+| P04 Swift/Kotlin dialog admission | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46700673946), SHA e38bd2f |
+| P04 Android SDK host and lane | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46700674205), excludes Expo bridge |
+| P04 JS build/test (non-frozen) | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46700673948) |
+| P04 iOS SDK | QUEUED | [job](https://github.com/caglar09/burnt/actions/runs/46700674205/job/142832988170) at inspection |
+| P05 Swift/Kotlin toast admission | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46701282067), SHA b57968d |
+| P05 Android SDK host | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46701282488/job/142835184323), SHA b57968d; no app runtime |
+| P05 iOS SDK | QUEUED | [job](https://github.com/caglar09/burnt/actions/runs/46701282488/job/142835183560) at inspection |
+| P05 additional JS wrapper/patch tests | PENDING | new tests require actual run |
+| P04/05 modern app builds/device visuals | BLOCKED / NOT RUN | Earlier modern Android/lockfile failures; manual matrix outstanding |
+
+No gate passes inferred from standalone tests. Candidate renderer capabilities describe implemented methods, not validated device support.

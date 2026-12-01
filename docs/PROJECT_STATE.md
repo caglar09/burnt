@@ -2,20 +2,20 @@
 
 Last planning update: 2026-12-01.
 Baseline: `2b5b4f9649cc6526ca809c3d2ef9ab45252b7d46` (master after PR #1 merge).
-Scope: Burnt library only. Part 01/02/03/04 implementation in progress; no consuming-app changes.
+Scope: Burnt library only. Part 01/02/03/04/05 implementation in progress; no consuming-app changes.
 
 | Part | Status | Evidence |
 |---|---|---|
 | 01 Foundation | BLOCKED / IN PROGRESS | Compatibility slice, fixture and probe authored; native/JS gate not verified |
 | 02 Theme engine | IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED | TypeScript strict smoke, 25 Jest tests, and Kotlin/JVM fixture PASS; frozen install/Swift/native gate pending |
 | 03 Coordinator | IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED | Swift/Kotlin pure lane suites PASS; host compilation/UI/runtime gate open |
-| 04 Dialog renderer | IMPLEMENTED CANDIDATE / VERIFICATION PENDING | Native renderers, public bridge, admission tests; device gate open |
-| 05 Toast renderer | NOT STARTED | Legacy paths only |
+| 04 Dialog renderer | IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED | Swift/Kotlin admission, Android SDK compile and JS PASS; device gate open |
+| 05 Toast renderer | IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED | Swift/Kotlin admission and Android SDK compile PASS; device gate open |
 | 06 Lifecycle | NOT STARTED | No new state-machine tests |
 | 07 Theme Lab | NOT STARTED | Legacy example only |
 | 08 Release | NOT STARTED | No modern release/performance evidence |
 
-Current focus: Part 04 on feat/part-04-dialog-renderer, stacked on Part 03. Maintainer authorized Parts 04 and 05 in order. Maintainer explicitly authorized continuation despite open Part 01/02 verification; G1 is not passed; no merge/release implied. Previous PR #1 native smoke result applies only to prior environment.
+Current focus: Part 05 on feat/part-05-toast-renderer, stacked on Part 04 (PR #5). Maintainer authorized Parts 04 and 05 in order. Maintainer explicitly authorized continuation despite open Part 01/02 verification; G1 is not passed; no merge/release implied. Previous PR #1 native smoke result applies only to prior environment.
 
 ## Open issues / decisions
 - Select exact supported RN/Expo versions and bridge strategy after compatibility spike.
@@ -64,3 +64,12 @@ Part / status / commit / changes / tests actually run / evidence / blockers / de
 - Base 6483533794e0a006f42bb331a53f01e0875428cc. Part 03 standalone host SDK checks PASS ([run](https://github.com/caglar09/burnt/actions/runs/46662926465)), old native smoke iOS/Android PASS ([run](https://github.com/caglar09/burnt/actions/runs/46662942003)); modern foundation run FAILED ([run](https://github.com/caglar09/burnt/actions/runs/46662941996)). No device/runtime proof.
 - Custom UIKit/Android Views dialog, styling helpers, resource references, role/appearance, field validation, loading, scroll and input; public v2 dialog bridge and events. Candidate native dialog capability true, resume/toast false. Legacy cross-path mutual exclusion. Native UI checks pending; no production certification.
 - New admission tests and SDK compile jobs, fixture and PART_04_VERIFICATION.md. Remaining gaps recorded there. Part 05 authorized separately by maintainer; no gate closure/merge/release.
+
+### Observed Part 04 CI (SHA e38bd2f5398743a81f44ffd578539664bb35011f)
+- [Renderer admission](https://github.com/caglar09/burnt/actions/runs/46700673946): Swift and Kotlin PASS. [Coordinator SDK run](https://github.com/caglar09/burnt/actions/runs/46700674205): Android host typecheck PASS, Swift/Kotlin lane PASS, UIKit queued at inspection.
+- [Existing JS contract](https://github.com/caglar09/burnt/actions/runs/46700673948) PASS; [V2 contract](https://github.com/caglar09/burnt/actions/runs/46700673904) standalone TS and Kotlin envelope PASS, frozen install FAIL. Foundation modern Android job FAIL. No runtime/device evidence.
+
+## Part 05 handoff (2026-12-01)
+- Base e38bd2f5398743a81f44ffd578539664bb35011f, Part 04 PR #5. Native CustomToastV2, ToastValidationV2, full toast patch and public event bridge; shared resource/style helpers. Banner/pill, position, gesture, haptic, persistent timer, exact-instance commands. Rehost preserves shown state/timer; resume false. Legacy toast/alert unchanged.
+- SHA b57968d6fa260a4653a4f5049ed868b287432e18: [renderer admission](https://github.com/caglar09/burnt/actions/runs/46701282067) Swift/Kotlin PASS; [coordinator](https://github.com/caglar09/burnt/actions/runs/46701282488) Android SDK host compile PASS, UIKit queued at inspection. Later minor validation parity fix and additional JS wrapper/patch tests require new run.
+- Manual matrix and known limitations in PART_05_VERIFICATION.md. Modern Expo/bare compatibility, real modal/keyboard/touch, resource shrink, accessibility, focus and lifecycle still open. No gate closure, no merge/release. Next Part 06 only after review/maintainer authorization.

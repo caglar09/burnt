@@ -74,6 +74,17 @@ describe("v2 handle/event transport",()=>{
     await expect(handle.hidden).rejects.toMatchObject({code:"ERR_QUEUE_FULL"});
     expect(h.remove).toHaveBeenCalledTimes(1);
   });
+  it("serializes all supported toast patch fields without changing instance identity",async()=>{
+    const h=harness();
+    const handle=h.client.showToast({id:"notice",title:"Before",layout:"pill",duration:0});
+    h.emit("toast",handle,{state:"shown",sequence:1});
+    const patch={title:"After",message:"Updated",duration:4,icon:{type:"none" as const},haptic:"warning" as const,testID:"notice",accessibilityLabel:"Notice"};
+    await handle.update(patch);
+    expect(h.invoke).toHaveBeenLastCalledWith("updateToastV2","notice",handle.instanceId,JSON.stringify(patch));
+    await expect(handle.update({layout:"banner"} as any)).rejects.toMatchObject({code:"ERR_INVALID_OPTIONS"});
+    h.emit("toast",handle,{state:"hidden",reason:"swipe",sequence:2});
+    await expect(handle.hidden).resolves.toMatchObject({id:"notice",instanceId:handle.instanceId,reason:"swipe"});
+  });
   it("reports a malformed identifiable terminal event instead of stranding a promise",async()=>{
     const h=harness();const handle=h.client.showDialog({title:"Test",actions:[{id:"ok",title:"OK"}]});
     h.emit("dialog",handle,{state:"hidden",sequence:1,result:{status:"dismissed",reason:"unknown"} as any});

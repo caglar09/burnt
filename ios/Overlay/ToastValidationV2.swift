@@ -16,6 +16,8 @@ enum ToastValidationV2 {
       allowed=["type","ios","android","tint","size","mode"]
       let ios=v["ios"] as? String;let android=v["android"] as? String
       guard ios != nil || android != nil else{return false}
+      if v["ios"] != nil && ios == nil{return false}
+      if v["android"] != nil && android == nil{return false}
       if let ios=ios,ios.range(of:"^[A-Za-z0-9_][A-Za-z0-9_. -]{0,127}$",options:.regularExpression)==nil || ios.contains(".."){return false}
       if let android=android,android.range(of:"^[a-z][a-z0-9_]{0,127}$",options:.regularExpression)==nil{return false}
       if v["mode"] != nil && !["template","original"].contains(v["mode"] as? String ?? ""){return false}
