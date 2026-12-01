@@ -25,7 +25,10 @@ Test Android Activity/root, RN Modal, nested RN Modal, IME with focused text inp
 On both platforms test legacy toast/alert/dismiss, confirm cancellation, prompt required/empty result, back, and modal interaction. Record missing/older binary via separate builds or JS mocks; do not claim web regression from a native build. Independent bare bootstrap in ../foundation-bare still needs native integration and verification (do not count Expo prebuild as bare RN). CI candidate: .github/workflows/foundation-compatibility.yml; upload generated lockfiles/metadata for review, not evidence until actual runs pass.
 
 ## Part 03 internal coordinator probe
-The fixture includes V2 coordinator controls in root/Modal/nested Modal panels, layer and position toggles, persistent same-ID replacement, update, queue stress and event history. See ../../docs/PART_03_VERIFICATION.md for actual manual checks. Native public custom capability flags are intentionally false; these fixed placeholder hosts are for feasibility only.
+The fixture includes V2 coordinator controls in root/Modal/nested Modal panels, layer and position toggles, persistent same-ID replacement, update, queue stress and event history. See ../../docs/PART_03_VERIFICATION.md for actual manual checks. This was the Part 03 probe contract; the current candidate binary exposes implemented v2 methods. Probe tests do not certify runtime behavior.
 
 ## Parts 04/05 public custom renderer controls
 Use custom V2 dialog/prompt and custom banner/persistent pill/update/dismiss controls in root/Modal/nested Modal panels. Public capability flags in the candidate binary identify implemented methods, not verified host coverage. See ../../docs/PART_04_VERIFICATION.md and ../../docs/PART_05_VERIFICATION.md. Keep probe history free of prompt results when capturing evidence.
+
+## Theme Lab (Part 07)
+After native generation, install optional generic resources with `python3 resources/install.py --platform android` or `--platform ios` (macOS/CocoaPods). Run a native development build and tap **Open Theme Lab**. See [guide](../../docs/THEME_LAB_GUIDE.md), [resources](resources/README.md) and [verification](../../docs/PART_07_VERIFICATION.md). Do not treat source tests as native runtime evidence. Root frozen lockfile issue remains open.

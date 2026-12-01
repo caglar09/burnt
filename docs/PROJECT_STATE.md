@@ -2,7 +2,7 @@
 
 Last planning update: 2026-12-01.
 Baseline: `2b5b4f9649cc6526ca809c3d2ef9ab45252b7d46` (master after PR #1 merge).
-Scope: Burnt library only. Part 01/02/03/04/05/06 implementation in progress; no consuming-app changes.
+Scope: Burnt library only. Part 01/02/03/04/05/06/07 implementation in progress; no consuming-app changes.
 
 | Part | Status | Evidence |
 |---|---|---|
@@ -12,10 +12,10 @@ Scope: Burnt library only. Part 01/02/03/04/05/06 implementation in progress; no
 | 04 Dialog renderer | IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED | Swift/Kotlin admission, Android SDK compile and JS PASS; device gate open |
 | 05 Toast renderer | IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED | Swift/Kotlin admission and Android SDK compile PASS; device gate open |
 | 06 Lifecycle | IMPLEMENTED CANDIDATE / PARTIALLY VERIFIED | Same-owner resume, callback guards and native/JS tests; G2 open |
-| 07 Theme Lab | NOT STARTED | Legacy example only |
+| 07 Theme Lab | IMPLEMENTED CANDIDATE / VERIFICATION PENDING | Modern fixture editor, typed builders, resources and guide; native builds open |
 | 08 Release | NOT STARTED | No modern release/performance evidence |
 
-Current focus: Part 06 on feat/part-06-lifecycle, stacked on Part 05 (PR #6). Maintainer authorized 06 then 07 with prior open verification gates; G1/G2 not passed, no merge/release implied.
+Current focus: Part 07 on feat/part-07-theme-lab, stacked on Part 06 (PR #7). Maintainer authorized 06 then 07; G1/G2 remain open, no merge/release implied.
 
 ## Open issues / decisions
 - Select exact supported RN/Expo versions and bridge strategy after compatibility spike.
@@ -81,3 +81,11 @@ Part / status / commit / changes / tests actually run / evidence / blockers / de
 - Base f69ce1f9b114e85b87a775ed85b3f54f1fba9953. Part 05 standalone host SDK checks PASS ([run](https://github.com/caglar09/burnt/actions/runs/46701765253)); modern Foundation FAIL ([run](https://github.com/caglar09/burnt/actions/runs/46701812054)), native smoke jobs cancelled ([run](https://github.com/caglar09/burnt/actions/runs/46701811992)). Prior runtime gates open.
 - Same-owner process-local suspension/resume, paused monotonic duration, 300s expiry, queued opt-in policy, snapshot input, epoch guards/5s attachment watchdog, runtime/legacy disposal and memory pressure, JS event ordering/dismiss dedupe. Candidate lifecycleResume flag true. Native same-owner only; recreation/disconnect terminal.
 - Initial SHA 7cbe822eeafec81265bbbe0911b955023499f4a3 Kotlin lane PASS ([job](https://github.com/caglar09/burnt/actions/runs/46718978487/job/142898835162)), standalone TS PASS ([job](https://github.com/caglar09/burnt/actions/runs/46718978542/job/142898835144)). Android SDK FAIL ([job](https://github.com/caglar09/burnt/actions/runs/46718978487/job/142898835641)): renderer invalidate name conflicts with View; renamed invalidatePresentation, rerun required. See PART_06_VERIFICATION.md for matrix and limits. No G2 closure or device evidence.
+
+### Part 06 observed CI after fix (72553b504ba8900bd746110d51c68d57fe7434b3)
+- [Coordinator run](https://github.com/caglar09/burnt/actions/runs/46719334485): Swift/Kotlin lifecycle lane suites and Android SDK host compile PASS after rename. UIKit job queued at inspection. [JS job](https://github.com/caglar09/burnt/actions/runs/46719369170/job/142900246164): package build and 5 suites/32 tests PASS via existing non-frozen workflow. Frozen install remains FAIL; no device evidence.
+
+## Part 07 handoff (2026-12-01)
+- Base 72553b504ba8900bd746110d51c68d57fe7434b3, PR #7. Modern Foundation fixture adds ThemeLab.tsx, typed examples, live scope/layout/token controls, native previews, root/modal/nested/bottom-sheet host, capability errors, metadata history, queue/lifecycle/JS load scenarios. Bare bootstrap copies showcase, legacy example unchanged.
+- Generic checkmark icon generated, ABeeZee font/license fetched at setup from pinned upstream commit with Git blob hash checks; installer adds to generated fixture native resources only, Android keep XML and iOS resource phase/UIAppFonts. No font binary in library or runtime download.
+- Typed example normalization and screen typecheck, resource source CI, updated README/fixture guides and THEME_LAB_GUIDE/PART_07_VERIFICATION. Actual native app build/install and all visual/manual scenarios remain unverified; G1/G2 open. Part 08 not started, no publication or merge.

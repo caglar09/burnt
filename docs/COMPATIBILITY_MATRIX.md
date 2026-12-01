@@ -33,3 +33,6 @@ Expo fixture: fixtures/foundation-expo; local tarball only, static frameworks an
 
 ## Part 05 observed evidence (2026-12-01)
 Standalone host typechecks on iOS simulator SDK and Android API 35 passed at 09526ac ([run](https://github.com/caglar09/burnt/actions/runs/46701765253)). Modern Expo fixture failed frozen install ([run](https://github.com/caglar09/burnt/actions/runs/46701812054)); Part 05 native smoke PR jobs cancelled. No modern release/runtime support established. Part 06 changes require new build evidence.
+
+## Theme Lab
+Modern local-tarball Foundation fixture is the showcase target. Legacy Expo 47 example stays separate. Bare CLI bootstrap copies the showcase but manual native integration remains unverified. Part 07 adds generic resources after prebuild; native linking/shrink and UI evidence pending. No new OS/architecture support claim. See THEME_LAB_GUIDE.md.

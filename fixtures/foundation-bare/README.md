@@ -20,3 +20,6 @@ xcodebuild -workspace ios/BurntBare.xcworkspace -scheme BurntBare -configuration
 xcodebuild -workspace ios/BurntBare.xcworkspace -scheme BurntBare -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 Check legacy calls, dialogs, text inputs and RN Modal. The Android banner probe is in the Expo fixture; bare runtime testing still required. Bootstrap/install/native wiring/builds are NOT RUN, and manual integration remains a blocker. Record actual resolved versions, lockfiles, native diff and build/runtime evidence.
+
+## Theme Lab
+The bootstrap copies App.js, ThemeLab.tsx and themeLabExamples.ts into the generated independent bare app. Once manual Expo Modules integration is complete, run the fixture resource installer from repository root with `--app-dir fixtures/foundation-bare/BurntBare --platform android` or `--platform ios` (see ../foundation-expo/resources/README.md). Tap Open Theme Lab in the rebuilt app. No completed bare build evidence yet.

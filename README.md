@@ -8,6 +8,10 @@ Cross-platform toasts for React Native, powered by native elements.
 Now with Android, iOS & Web Support.
 
 
+## Native overlay v2 (candidate)
+
+The fork includes an opt-in native theme/handle API, custom dialog and toast renderers and same-owner lifecycle resume. These are candidate implementations on the development branches, not a published compatibility guarantee. Use a native rebuild with the local package and inspect `Burnt.getCapabilities()`. See [Theme Lab and integration guide](docs/THEME_LAB_GUIDE.md), [API contract](docs/API_CONTRACT.md), and [compatibility evidence](docs/COMPATIBILITY_MATRIX.md). Existing legacy methods remain available.
+
 ## Interactive native dialogs (fork extension)
 
 This fork adds `dialog()`, `confirm()`, `prompt()`, and `dismissAllDialogs()`.
