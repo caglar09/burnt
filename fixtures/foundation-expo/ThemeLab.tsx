@@ -126,7 +126,7 @@ export default function ThemeLab({onExit}:{onExit:()=>void}){
       const h=Burnt.showToast({...toastExample(settings,selection.toast),duration:1});watchToast(h);
       void h.shown.then(()=>{if(!mounted.current)return;const end=Date.now()+1200;while(Date.now()<end){/* deliberate bounded fixture-only JS load */}log("JS block ended");},safeError);
     })}/>
-    <Button title="Legacy toast / alert" onPress={()=>void run(async()=>{await Burnt.toast({title:"Legacy toast"});await Burnt.alert({title:"Legacy alert",preset:"done"});})}/>
+    <Button title="Legacy toast / alert" onPress={()=>void run(async()=>{await Burnt.toast({id:"lab-legacy",title:"Legacy toast",preset:"done"});await Burnt.alert({title:"Legacy alert",preset:"done"});})}/>
     <Text style={styles.small}>For resume: show persistent toast or prompt, type synthetic input, go Home, return. Rotate or destroy Activity to verify terminal cleanup.</Text>
   </View>;}
   return <SafeAreaView style={styles.screen}><ScrollView keyboardShouldPersistTaps="always" contentContainerStyle={styles.content}>

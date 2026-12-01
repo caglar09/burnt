@@ -163,3 +163,11 @@ No gate passes inferred from standalone tests. Candidate renderer capabilities d
 | P07 pinned resource source check | PENDING | Theme Lab resource workflow |
 | P07 native bundled asset/font, app install, showcase/device accessibility | NOT RUN | PART_07_VERIFICATION.md |
 | G1/G2 | OPEN | modern frozen lockfile and native/device verification outstanding |
+
+### Observed follow-up
+| Case | Status | Evidence |
+|---|---|---|
+| P06 legacy iOS/Android native smoke | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46719369281), source SHA 72553b5; not modern/runtime evidence |
+| P07 resource-source | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46720663718), source SHA 7406e3e |
+| P07 JS build and Jest | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46720664023/job/142904871974), 34/34 tests, existing non-frozen workflow |
+| P07 initial screen typecheck | FAIL / FIXED SOURCE | same JS job: legacy sample omitted id; added explicit id and preset, rerun required |
