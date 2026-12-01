@@ -7,7 +7,7 @@ jest.mock("burnt",()=>require("../v2/theme"),{virtual:true});
 describe("Theme Lab examples",()=>{
   afterEach(async()=>configure({dialog:{theme:null,themeId:null},toast:{theme:null,themeId:null}}));
   it("normalizes each showcase under all registry scopes and layouts",async()=>{
-    const scenarios:DialogScenario[]=["standard","message-only","four-actions","prompt","long","localized"];
+    const scenarios:DialogScenario[]=["standard","message-only","four-actions","prompt","long","localized","long-prompt","all-keyboards","long-textarea","required-last"];
     for(const scope of ["global","named","call"] as const)for(const variant of ["standard","watermark","leading"] as const){
       const settings:LabSettings={...initialSettings,scope,variant,customFont:true,icon:"asset",lifecycle:"resume"};
       const selection=await prepareThemes(settings);
@@ -23,6 +23,18 @@ describe("Theme Lab examples",()=>{
         expect(t.options.duration).toBe(0);
       }
     }
+  });
+  it("keeps scroll stress examples and height overrides in the descriptor",async()=>{
+    const settings:LabSettings={...initialSettings,maxHeight:"50%",scrollable:false};
+    const selection=await prepareThemes(settings);
+    const make=(scenario:DialogScenario)=>normalizeDialog(dialogExample(settings,selection.dialog,scenario),"instance","logical");
+    expect(make("long").options.message).toContain("END OF CONTENT");
+    expect(make("long").theme.surface?.maxHeight).toBe("50%");
+    expect(make("long").theme.layout?.scrollable).toBe(false);
+    expect(make("long-prompt").options.fields).toHaveLength(12);
+    expect(make("all-keyboards").options.fields).toHaveLength(6);
+    expect((make("long-textarea").options.fields as Array<{value:string}>)[0].value).toContain("END OF TEXTAREA");
+    expect((make("required-last").options.fields as Array<{required:boolean}>)[0].required).toBe(true);
   });
   it("preserves a previous resolved snapshot on named replacement",async()=>{
     const first={...initialSettings,scope:"named" as const,color:"#047857"};

@@ -118,6 +118,12 @@ export default function ThemeLab({onExit}:{onExit:()=>void}){
     <Button title="Long content" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("long")}/>
     <Button title="Localized / RTL text" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("localized")}/>
     <Button title="Prompt fields" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("prompt")}/>
+    <Text style={[styles.heading,{marginTop:16}]}>Scroll & keyboard</Text>
+    <Text style={styles.small}>Use Theme to change max height, layout and scrollable. Verify the END markers and final actions.</Text>
+    <Button title="12 fields / long form" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("long-prompt")}/>
+    <Button title="All six keyboard types" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("all-keyboards")}/>
+    <Button title="Long textarea / nested scroll" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("long-textarea")}/>
+    <Button title="Validation / scroll to first error" disabled={busy||!capabilities.dialogHandles} onPress={()=>showDialog("required-last")}/>
     <Button title="Prompt + toast after 1.2s" disabled={busy||!capabilities.dialogHandles||!capabilities.toastBanner} onPress={()=>showDialog("prompt",true)}/>
     <Text style={[styles.heading,{marginTop:16}]}>Toasts</Text>
     <Button title="Show toast" disabled={busy||!capabilities.toastBanner} onPress={()=>showToast()}/>
@@ -164,6 +170,8 @@ export default function ThemeLab({onExit}:{onExit:()=>void}){
       <Choices label="Font size" values={[16,20,28,36]} value={settings.fontSize} onChange={v=>set("fontSize",v)}/>
       <Toggle label="Bundled sample font" value={settings.customFont} onChange={v=>set("customFont",v)}/>
       <Choices label="Icon" values={["none","symbol","asset","missing"] as const} value={settings.icon} onChange={v=>set("icon",v)}/>
+      <Choices label="Dialog max height" values={["50%","70%","90%","full"] as const} value={settings.maxHeight} onChange={v=>set("maxHeight",v)}/>
+      <Toggle label="Scrollable (overflow always reachable)" value={settings.scrollable} onChange={v=>set("scrollable",v)}/>
       <Toggle label="Header separator" value={settings.separator} onChange={v=>set("separator",v)}/>
       <Choices label="Position" values={["top","bottom"] as const} value={settings.position} onChange={v=>set("position",v)}/>
       <Choices label="Layer" values={["aboveDialog","belowDialog"] as const} value={settings.layer} onChange={v=>set("layer",v)}/>

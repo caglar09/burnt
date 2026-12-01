@@ -24,3 +24,18 @@ Implementation limits: whole-card scrolling fallback used rather than permanentl
 
 
 > Maintainer scope update (2026-12-01): `example/` is now the only maintained example. The separate fixed-version Foundation Expo/bare fixtures and their dedicated CI were removed. Earlier fixture references/results are historical, not current commands or successful compatibility evidence. Use [example guide](../example/README.md) for current setup. Modern Expo/bare verification remains NOT RUN; G1/G2 stay open.
+
+## Overflow regression matrix (maintainer follow-up)
+Run the sole example app after a native rebuild. Theme Lab → Preview → Scroll & keyboard; use Theme to select standard, watermark and leading, maxHeight 50/70/90/full, scrollable on/off. The entire card scrolls on overflow, including the action row; actions must remain reachable (not a fixed footer). Short content must wrap to its intrinsic size. `scrollable:false` never hides overflowing actions/fields. All following cases are NOT RUN on device until recorded.
+
+| Scenario | Expected |
+|---|---|
+| Long content | Reach Paragraph 25 and END OF CONTENT, then actions; no clipped lines |
+| 12 fields / long form | Every label/input reachable with keyboard hidden and visible, field 12 and both actions reachable |
+| All six keyboard types | Correct native keyboard, focus each field, scroll to URL without losing entered values |
+| Long textarea | Scroll inside to END OF TEXTAREA, scroll outside to following field/actions; Android edge gestures hand off to outer scroll |
+| Validation / scroll to first error | Continue at end with empty first field; scroll to invalid field and localized error; fix then submit |
+| Small landscape / large system font / 50% cap | Content stays inside available safe area and above IME; actions remain reachable |
+| Scrollable off + overflow | Overflow accessibility fallback enables scroll; short content does not require scrolling |
+
+Source and descriptor regression tests do not certify actual UIKit/Android measurement or nested gestures; record device/OS, keyboard and layout, screenshot/video evidence and PASS/FAIL.

@@ -7,12 +7,12 @@ export type LabSettings = {
   icon:"none"|"symbol"|"asset"|"missing"; position:"top"|"bottom";
   layer:"aboveDialog"|"belowDialog"; animation:"fade"|"scale"|"slide"|"none";
   reduced:boolean; tap:boolean; swipe:boolean; separator:boolean; scope:"global"|"named"|"call";
-  lifecycle:"dismiss"|"resume"; queuePolicy:"enqueue"|"replace"|"reject"; duration:number;
+  lifecycle:"dismiss"|"resume"; queuePolicy:"enqueue"|"replace"|"reject"; duration:number; scrollable:boolean; maxHeight:"50%"|"70%"|"90%"|"full";
 };
 export const initialSettings:LabSettings={
   variant:"standard",toastVariant:"banner",color:"#2563EB",dark:false,radius:20,fontSize:20,
   customFont:false,icon:"symbol",position:"top",layer:"aboveDialog",animation:"fade",reduced:false,
-  tap:true,swipe:true,separator:false,scope:"call",lifecycle:"dismiss",queuePolicy:"enqueue",duration:5,
+  tap:true,swipe:true,separator:false,scope:"call",lifecycle:"dismiss",queuePolicy:"enqueue",duration:5,scrollable:true,maxHeight:"90%",
 };
 export const labFont={ios:{family:"ABeeZee-Regular"},android:{resource:"burnt_lab_font"},fallback:"system" as const};
 export const labAsset={type:"asset" as const,ios:"burnt_lab_mark",android:"burnt_lab_mark",mode:"original" as const};
@@ -24,9 +24,9 @@ export function themes(settings:LabSettings):{dialog:DeepPartial<BurntDialogThem
   const animation={duration:180,transition:s.animation,reduceMotion:s.reduced?"always" as const:"system" as const};
   return {
     dialog:{
-      surface:{backgroundColor:s.dark?"#1F2937":"#FFFFFF",cornerRadius:s.radius,borderColor:s.color,borderWidth:1,width:"90%",maxWidth:440},
+      surface:{backgroundColor:s.dark?"#1F2937":"#FFFFFF",cornerRadius:s.radius,borderColor:s.color,borderWidth:1,width:"90%",maxWidth:440,maxHeight:s.maxHeight},
       backdrop:{color:"#000000",opacity:.45},
-      layout:{variant:s.variant,spacing:12},
+      layout:{variant:s.variant,spacing:12,scrollable:s.scrollable},
       icon:{descriptor,tint:s.color,size:s.variant==="watermark"?96:36,opacity:s.variant==="watermark"?.16:1},
       header:{separator:{visible:s.separator,color:s.color,width:1}},
       typography:{
@@ -63,7 +63,7 @@ export async function prepareThemes(settings:LabSettings):Promise<{dialog:ThemeS
   }
   return {dialog:{theme:theme.dialog},toast:{theme:theme.toast}};
 }
-export type DialogScenario="standard"|"message-only"|"four-actions"|"prompt"|"long"|"localized";
+export type DialogScenario="standard"|"message-only"|"four-actions"|"prompt"|"long"|"localized"|"long-prompt"|"all-keyboards"|"long-textarea"|"required-last";
 export function dialogExample(s:LabSettings,selection:ThemeSelection<"dialog">,scenario:DialogScenario):DialogOptionsV2{
   const base:DialogOptionsV2={
     ...selection,title:"Confirmation",message:"A generic native dialog. No React view is mounted inside it.",
@@ -71,12 +71,25 @@ export function dialogExample(s:LabSettings,selection:ThemeSelection<"dialog">,s
     lifecycle:s.lifecycle,queuePolicy:s.queuePolicy,dismissOnBackdrop:true,dismissOnBack:true,testID:"lab-dialog",accessibilityLabel:"Theme Lab dialog",
   };
   if(scenario==="message-only")return {...base,title:null,message:"This dialog has no title."};
-  if(scenario==="long")return {...base,title:"Long content",message:"This sample demonstrates native wrapping and scrolling. ".repeat(25)};
+  if(scenario==="long")return {...base,title:"Long content",message:Array.from({length:25},(_,i)=>`Paragraph ${i+1}/25 — Native wrapping and scrolling.\n`).join("\n")+"END OF CONTENT — all 25 paragraphs visible when scrolled."};
   if(scenario==="localized")return {...base,title:"Örnek / مثال",message:"Çok dilli metin · مرحبًا بالعالم · 日本語",actions:[{id:"cancel",title:"Vazgeç",role:"cancel"},{id:"ok",title:"Devam et",appearance:"accent"}]};
   if(scenario==="four-actions")return {...base,actions:[
     {id:"cancel",title:"Cancel",role:"cancel"},{id:"ok",title:"Long localized confirmation label",appearance:"accent"},
     {id:"loading",title:"Loading",loading:true},{id:"disabled",title:"Disabled",disabled:true},
   ]};
+  if(scenario==="long-prompt")return {...base,title:"Long form — 12 fields",
+    message:"Scroll through every field. Open the keyboard and reach the last field and actions.",
+    fields:Array.from({length:12},(_,i)=>({id:"field-"+(i+1),type:i%3===2?"textarea" as const:"text" as const,label:"Field "+(i+1)+" / 12",placeholder:i===11?"LAST FIELD — type here":"Sample value",maxLength:240,testID:"lab-long-field-"+(i+1)}))};
+  if(scenario==="all-keyboards")return {...base,title:"Keyboard types",
+    message:"Focus each field without hiding the keyboard. Scroll to the final URL field.",
+    fields:(["default","email-address","numeric","decimal-pad","phone-pad","url"] as const).map((keyboardType,i)=>({id:"keyboard-"+i,type:"text" as const,label:keyboardType,keyboardType,placeholder:"Sample "+keyboardType,autoCapitalize:"none",testID:"lab-keyboard-"+i}))};
+  if(scenario==="long-textarea")return {...base,title:"Textarea — nested scrolling",
+    message:"Scroll inside the prefilled textarea, then scroll outside it to reach the final field and actions.",
+    fields:[{id:"long-note",type:"textarea",label:"Scrollable textarea",value:Array.from({length:40},(_,i)=>"Line "+(i+1)+" / 40").join("\n")+"\nEND OF TEXTAREA",maxLength:4000,testID:"lab-long-textarea"},
+      {id:"last",type:"text",label:"Field after textarea",placeholder:"Reach this field",testID:"lab-after-textarea"}]};
+  if(scenario==="required-last")return {...base,title:"Validation & scroll",
+    message:"Tap Continue with the first field empty; the invalid field and inline message should become visible.",
+    fields:Array.from({length:10},(_,i)=>({id:"required-"+i,type:i%3===2?"textarea" as const:"text" as const,label:"Field "+(i+1),value:i===0?"":"Sample",required:i===0,validationMessage:"Field 1 is required — scroll back to this message.",testID:"lab-required-"+i}))};
   if(scenario==="prompt")return {...base,title:"Synthetic input",message:"Type test values, press Home and return if resume is enabled.",
     fields:[{id:"name",type:"text",label:"Name",placeholder:"Required",required:true,maxLength:12,validationMessage:"Enter a sample name.",keyboardType:"default",autoCapitalize:"words",testID:"lab-name"},
       {id:"note",type:"textarea",label:"Note",placeholder:"Optional / emoji",maxLength:80,testID:"lab-note"},
