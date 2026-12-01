@@ -21,7 +21,7 @@ Babel aliases `burnt` and `burnt/web` to the repository source; Metro watches th
 
 ## Screens
 - **Theme Lab:** all theme scopes, dialog variants, toast layouts, prompt/action states, safe resource fallbacks, nested modal/sheet, lifecycle, event metadata, 20 replacements and bounded JS-block probe.
-- **Overlay / lifecycle / queue examples:** root and nested RN Modal, position/layer, keyboard/focus and tap counters, both overlay orders, queue policies/overflow, persistent update and exact handles, resume/dismiss and event history.
+- **Behavior Lab:** 24 guided native test scenarios, grouped into seven behavior categories plus Diagnostics. Each test has its own configuration, purpose, instructions, expected outcome, live checks, actual event metadata and reset. Visual observations are separate from automatic checks.
 - **Legacy API examples:** existing confirm/prompt, dialog-over-dialog, toast/alert/loading/custom icons and modal regression.
 - Home: getCapabilities for actual native binary. Missing/older binary and web may reject v2 intentionally; no fabricated support flags.
 
@@ -46,3 +46,6 @@ Check Native connection → Inspect native methods / JSON. A missing capability 
 
 ## Dialog overflow checks
 Theme Lab → Preview → Scroll & keyboard: 12-field mixed form, all six keyboard types, long textarea (END OF TEXTAREA), validation scroll to first error. Long content includes numbered paragraphs and END OF CONTENT. Theme → max height and scrollable let you exercise constraints with standard/watermark/leading. Ordinary overflow scrolls only the body; the title and actions stay fixed. Select 8 actions / constrained height fallback and max height 50% to exercise whole-card fallback. No new theme token. Rebuild native app after renderer edits; see [verification matrix](../docs/PART_04_VERIFICATION.md).
+
+## Behavior Lab
+Choose a category, open a test card and select Run test. RN Modal / Nested RN Modal scenarios open the required host first, then run inside it. Queue tests require the indicated Continue actions. Lifecycle tests require real Home/background and same-app return. CHECK means the automatic phase passed but manual observation is still needed; record Observed PASS or FAIL only after checking the screen. Stop / reset drains both native lanes and cancels the current session. Diagnostics has a selectable metadata-only report; results live in memory for this visit, not persisted. Native event checks do not establish actual window ordering, timing, keyboard visibility or device performance. No native source or dependencies changed for this redesign.

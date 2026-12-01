@@ -27,3 +27,6 @@ Record device, OS/API, architecture, app build SHA, actual observation and scree
 
 
 > Maintainer scope update (2026-12-01): `example/` is now the only maintained example. The separate fixed-version Foundation Expo/bare fixtures and their dedicated CI were removed. Earlier fixture references/results are historical, not current commands or successful compatibility evidence. Use [example guide](../example/README.md) for current setup. Modern Expo/bare verification remains NOT RUN; G1/G2 stay open.
+
+## Behavior Lab follow-up
+Open Behavior Lab → choose category → open scenario → Run test. Verify that modal cases run inside the selected host, FIFO follows A/B/C, reject/overflow expected codes are treated as checks, lifecycle requires actual background/resume, and manual observations do not pass automatically. Reset must cancel the running scenario, drain overlays, suppress stale callbacks and allow the next run. Verify report contains only metadata, test statuses and checks. Source tests use mock handles to check evaluator/runner logic, not device behavior. All runtime scenarios remain NOT RUN until observed on device.

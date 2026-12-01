@@ -8,7 +8,7 @@ import {NativeStatus,palette,ui} from "./LabUI";
 type Page="home"|"theme"|"legacy"|"overlay";
 const destinations:Array<{page:Page;number:string;title:string;subtitle:string}>=[
   {page:"theme",number:"01",title:"Theme Lab",subtitle:"Customize dialogs and toasts, preview and inspect errors."},
-  {page:"overlay",number:"02",title:"Overlay & lifecycle",subtitle:"Modal layers, keyboard, queue, resume and event tracking."},
+  {page:"overlay",number:"02",title:"Behavior Lab",subtitle:"Guided native tests · queue, focus, layers, lifecycle and diagnostics."},
   {page:"legacy",number:"03",title:"Legacy API",subtitle:"Original alerts, toasts, confirm, prompt and modal regression."},
 ];
 export default function App(){
