@@ -43,7 +43,7 @@ export function readNativeCapabilities(native:Native|null,mode:Mode= native && t
   base.apiVersion=version(data.apiVersion);
   base.schemaVersion=version(data.schemaVersion);
   if(base.schemaVersion!==SCHEMA_VERSION||base.apiVersion!==2)return base;
-  const has=(...names:string[])=>names.every(name=>typeof native[name]==="function");
+  const has=(...names:string[])=>names.every(name=>{try{return typeof native[name]==="function";}catch{return false;}});
   base.dialogEvents=data.dialogEvents===true&&mode!=="unavailable";
   base.toastEvents=data.toastEvents===true&&mode!=="unavailable";
   base.dialogHandles=data.dialogHandles===true&&base.dialogEvents&&has("showDialogV2","dismissDialogV2","dismissAllDialogsV2");
