@@ -38,3 +38,9 @@ Part / status / commit / changes / tests actually run / evidence / blockers / de
 - v2 theme registry, strict token validation, normalized descriptor contracts, capability-safe transport, exact-instance handle/event abstraction, shared fixture JSON, Swift/Kotlin envelope parser and test sources, typed public exports and legacy wrapper routing added. Native v2 capability flags false (apiVersion 1), no renderer/coordinator changes.
 - Tests: src/__tests__/theme.v2.test.ts, overlay.v2.test.ts, shared fixture JSON, tests/contracts/main.swift, Android OverlayDescriptorV2Test.kt. Candidate CI .github/workflows/v2-contract.yml; full dependency install/build, Jest and native application/runtime checks require actual evidence. Local git ls-remote failed DNS; no package install claim. 
 - Remaining: run Part 01 deferred tests, run Part 02 contract tests and package build, review native descriptor conversion/candidate decisions. Native rendering and resource lookup intentionally deferred. Do not mark either gate PASS without evidence.
+
+### First Part 02 CI evidence
+- Tested SHA 78ad703f1888462017abb7829ce7528f8f697abd; [V2 contract run](https://github.com/caglar09/burnt/actions/runs/46658608109).
+- Kotlin/JVM shared envelope test PASS ([job](https://github.com/caglar09/burnt/actions/runs/46658608109/job/142681725373)); not an Android app build.
+- Full JS job FAIL at frozen dependency install: "Your lockfile needs to be updated"; TypeScript package build and Jest skipped ([job](https://github.com/caglar09/burnt/actions/runs/46658608109/job/142681724830)). Root lockfile remains a Part 01 blocker. No lockfile integrity checks weakened.
+- Swift job was queued when inspected. Independent TypeScript smoke job added to separate v2 checks from package install; results pending.

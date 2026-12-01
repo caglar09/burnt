@@ -10,6 +10,17 @@ permissions:
   contents: read
 
 jobs:
+  standalone-typescript:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Typecheck isolated v2 modules (not package build)
+        run: npm exec --yes --package=typescript@5.8.3 -- tsc --strict --target ES2020 --module commonjs --rootDir . --outDir /tmp/burnt-v2 tests/contracts/require.d.ts src/v2/overlay.ts src/v2/transport.native.ts
+      - run: node tests/contracts/smoke.cjs /tmp/burnt-v2
   js:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

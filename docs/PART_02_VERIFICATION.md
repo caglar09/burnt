@@ -25,3 +25,10 @@ if (caps.dialogTheming && caps.dialogHandles) {
 }
 // On Part 02 native binaries this capability is false; use existing legacy APIs.
 ```
+
+### Dependency-independent v2 smoke
+```sh
+npm exec --yes --package=typescript@5.8.3 -- tsc --strict --target ES2020 --module commonjs --rootDir . --outDir /tmp/burnt-v2 tests/contracts/require.d.ts src/v2/overlay.ts src/v2/transport.native.ts
+node tests/contracts/smoke.cjs /tmp/burnt-v2
+```
+This checks v2 JS modules and representative golden payload/handle behavior without installing root dependencies. It is not a substitute for package build, Jest, or native integration. The frozen-lockfile requirement remains unchanged.

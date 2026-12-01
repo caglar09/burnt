@@ -60,3 +60,12 @@ G1 remains BLOCKED. No acceptance checkbox is marked complete based on source in
 | P02 legacy/web regression | NOT RUN | Legacy contract tests retained, run actual checks. |
 
 Part 02 contract review and actual results pending. No acceptance checkbox marked complete solely from authored source.
+
+### Actual CI evidence (78ad703f1888462017abb7829ce7528f8f697abd)
+| Case | Status | Evidence |
+|---|---|---|
+| P02 Kotlin/JVM envelope fixture | PASS | [Job](https://github.com/caglar09/burnt/actions/runs/46658608109/job/142681725373), pinned JUnit/org.json; JVM-only. |
+| P02 frozen dependency install | FAIL | [Job](https://github.com/caglar09/burnt/actions/runs/46658608109/job/142681724830): lockfile update required. |
+| P02 package build/Jest | NOT RUN (skipped) | Frozen dependency install failed. |
+| P02 Swift envelope | QUEUED | No result at inspection. |
+| P02 independent TS smoke | PENDING | Added to v2-contract workflow; not equivalent to full package build. |
