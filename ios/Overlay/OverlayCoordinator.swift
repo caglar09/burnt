@@ -79,7 +79,7 @@ final class OverlayCoordinator {
     overlayWindow = nil
     if let previousKeyWindow = previousKeyWindow,
        !previousKeyWindow.isHidden,
-       previousKeyWindow.windowScene?.activationState == .foregroundActive {
+       (previousKeyWindow.windowScene?.activationState == .foregroundActive || (previousKeyWindow.windowScene == nil && UIApplication.shared.applicationState == .active)) {
       previousKeyWindow.makeKey()
     }
     previousKeyWindow = nil
@@ -94,7 +94,11 @@ final class OverlayCoordinator {
 
   private func presentNext() {
     guard active == nil, !pending.isEmpty else { return }
-    guard let scene = preferredScene() else {
+    let scene=preferredScene()
+    let app=UIApplication.shared
+    let fallback = scene == nil && app.connectedScenes.compactMap({$0 as? UIWindowScene}).isEmpty && app.applicationState == .active
+      ? app.windows.first(where: {$0.isKeyWindow && !$0.isHidden && $0.windowScene == nil && $0.windowLevel == .normal && $0.rootViewController != nil}) : nil
+    guard scene != nil || fallback != nil else {
       let requests = pending
       pending.removeAll()
       requests.forEach { $0.resolve(["status": "dismissed", "reason": "lifecycle"]) }
@@ -103,7 +107,7 @@ final class OverlayCoordinator {
 
     let request = pending.removeFirst()
     active = request
-    previousKeyWindow = scene.windows.first(where: { $0.isKeyWindow })
+    previousKeyWindow = scene?.windows.first(where: { $0.isKeyWindow }) ?? fallback
 
     let controller = NativeDialogViewController(options: request.options)
     controller.onAction = { [weak self, weak request] id, values in
@@ -121,7 +125,7 @@ final class OverlayCoordinator {
       self.presentNext()
     }
 
-    let window = UIWindow(windowScene: scene)
+    let window = scene.map { UIWindow(windowScene:$0) } ?? UIWindow(frame:fallback?.bounds ?? .zero)
     window.windowLevel = .alert + 1
     window.backgroundColor = .clear
     window.rootViewController = controller

@@ -226,6 +226,14 @@ public class BurntModule: Module {
     return new
   }
 
+  private func capabilityDescriptor() -> [String: Any] {
+    return [
+        "apiVersion": 2, "schemaVersion": 2,
+        "dialogTheming": true, "dialogHandles": true, "dialogEvents": true,
+        "toastBanner": true, "toastEvents": true, "lifecycleResume": true
+      ]
+  }
+
   public func definition() -> ModuleDefinition {
     Name("Burnt")
     Events("onCoordinatorProbeEvent", "onDialogEvent", "onToastEvent")
@@ -290,13 +298,8 @@ public class BurntModule: Module {
     }.runOnQueue(.main)
 
     // Candidate resume supports same-scene, same-runtime return only.
-    Function("getCapabilities") { () -> [String: Any] in
-      return [
-        "apiVersion": 2, "schemaVersion": 2,
-        "dialogTheming": true, "dialogHandles": true, "dialogEvents": true,
-        "toastBanner": true, "toastEvents": true, "lifecycleResume": true
-      ]
-    }
+    Constants { ["burntCapabilities": self.capabilityDescriptor()] }
+    Function("getCapabilities") { () -> [String: Any] in self.capabilityDescriptor() }
     
     AsyncFunction("toastAsync") { (options: ToastOptions) -> Void in
       var preset: SPIndicatorIconPreset?

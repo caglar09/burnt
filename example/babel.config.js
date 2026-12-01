@@ -10,8 +10,9 @@ module.exports = function (api) {
           extensions: [".tsx", ".ts", ".js", ".json"],
           alias: {
             // For development, we want to alias the library to the source
-            "burnt/web": path.join(__dirname, "..", "src", "web.tsx"),
-            burnt$: path.join(__dirname, "..", "src", "index.ts"),
+            // (no .tsx: let Metro pick the platform variant, so iOS gets web.native.tsx)
+            "burnt/web": path.join(__dirname, "..", "src", "web"),
+            "^burnt$": path.join(__dirname, "..", "src", "index.ts"),
           },
         },
       ],

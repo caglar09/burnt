@@ -146,3 +146,36 @@ No gate passes inferred from standalone tests. Candidate renderer capabilities d
 | P06 initial Android SDK compile | FAIL / FIXED SOURCE | [job](https://github.com/caglar09/burnt/actions/runs/46718978487/job/142898835641), name clash with View.invalidate; rerun required |
 | P06 same-owner resume, IME, memory, runtime UI | NOT RUN | PART_06_VERIFICATION.md |
 | G2 | OPEN | Modern build and required device evidence missing |
+
+### Part 06 after fix
+| Case | Status | Evidence |
+|---|---|---|
+| P06 Swift/Kotlin lifecycle + Android SDK compile | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46719334485), SHA 72553b5 |
+| P06 JS package build + 32 tests | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46719369170/job/142900246164), non-frozen existing workflow |
+| P06 UIKit SDK/native smoke | QUEUED / IN PROGRESS | no final evidence yet |
+| G2 runtime/device | OPEN | no device matrix |
+
+## Part 07 evidence
+| Case | Status | Evidence |
+|---|---|---|
+| P07 Theme Lab editor and showcase source | CANDIDATE IMPLEMENTED | Foundation fixture and typed builders |
+| P07 source/typecheck and sample normalization | PENDING | JS workflow; record actual result |
+| P07 pinned resource source check | PENDING | Theme Lab resource workflow |
+| P07 native bundled asset/font, app install, showcase/device accessibility | NOT RUN | PART_07_VERIFICATION.md |
+| G1/G2 | OPEN | modern frozen lockfile and native/device verification outstanding |
+
+### Observed follow-up
+| Case | Status | Evidence |
+|---|---|---|
+| P06 legacy iOS/Android native smoke | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46719369281), source SHA 72553b5; not modern/runtime evidence |
+| P07 resource-source | PASS | [run](https://github.com/caglar09/burnt/actions/runs/46720663718), source SHA 7406e3e |
+| P07 JS build and Jest | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46720664023/job/142904871974), 34/34 tests, existing non-frozen workflow |
+| P07 initial screen typecheck | FAIL / FIXED SOURCE | same JS job: legacy sample omitted id; added explicit id and preset, rerun required |
+
+## Example consolidation (ADR-036)
+| Case | Status |
+|---|---|
+| Single example source, legacy + theme + overlay examples | IMPLEMENTED CANDIDATE |
+| Example typecheck, native compile, runtime and resource linking | PENDING / NOT RUN |
+| Separate fixed-version Foundation Expo and bare fixtures | RETIRED by maintainer; no compatibility PASS |
+| Modern Expo/bare, G1/G2/G3 | OPEN |

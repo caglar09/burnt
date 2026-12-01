@@ -1,6 +1,6 @@
 import { OverlayClient } from "../v2/overlay";
 import { noCapabilities } from "../v2/transport.types";
-import { readNativeCapabilities } from "../v2/transport.native";
+import { readNativeCapabilities, eventMode, subscribeNative } from "../v2/transport.native";
 import type { ThemeKind } from "../v2/theme.types";
 import type { OverlayEvent } from "../v2/api.types";
 const caps={...noCapabilities(true),apiVersion:2,schemaVersion:2,dialogHandles:true,dialogTheming:true,dialogEvents:true,toastBanner:true,toastEvents:true,lifecycleResume:true};
@@ -125,5 +125,42 @@ describe("v2 handle/event transport",()=>{
     const h=harness();const handle=h.client.showDialog({title:"Test",actions:[{id:"ok",title:"OK"}]});
     h.emit("dialog",handle,{state:"hidden",sequence:1,result:{status:"dismissed",reason:"unknown"} as any});
     await expect(handle.result).rejects.toMatchObject({code:"ERR_NATIVE_PROTOCOL"});
+  });
+});
+
+describe("Expo legacy bridge compatibility",()=>{
+  const fn=()=>{};
+  const methods={showDialogV2:fn,dismissDialogV2:fn,dismissAllDialogsV2:fn,showToastV2:fn,dismissToastV2:fn,dismissAllToastsV2:fn,updateToastV2:fn};
+  it("reads a native constant without invoking an async bridge function",()=>{
+    const getCapabilities=jest.fn(()=>Promise.resolve(caps));
+    const native={...methods,burntCapabilities:caps,getCapabilities,addListener:fn};
+    expect(readNativeCapabilities(native,"legacy")).toMatchObject({apiVersion:2,schemaVersion:2,dialogHandles:true,toastBanner:true});
+    expect(getCapabilities).not.toHaveBeenCalled();
+    expect(readNativeCapabilities({...native,burntCapabilities:{...caps,schemaVersion:3}},"legacy").toastBanner).toBe(false);
+    expect(readNativeCapabilities({...native,showToastV2:undefined},"legacy").toastBanner).toBe(false);
+  });
+  it("uses one legacy emitter for both lanes and never calls proxy stub directly",()=>{
+    const native={...methods,addListener:jest.fn(),removeListeners:jest.fn()};
+    const remove=jest.fn(),callback=jest.fn(),addListener=jest.fn(()=>({remove}));
+    const Constructor=jest.fn(function(){return {addListener};});
+    const core={EventEmitter:Constructor as any,NativeModulesProxy:{Burnt:native}};
+    expect(eventMode(native,core)).toBe("legacy");
+    const a=subscribeNative(native,core,"onDialogEvent",callback);
+    const b=subscribeNative(native,core,"onToastEvent",callback);
+    expect(Constructor).toHaveBeenCalledTimes(1);
+    expect(addListener).toHaveBeenCalledWith("onToastEvent",callback);
+    expect(native.addListener).not.toHaveBeenCalled();
+    a.remove();a.remove();b.remove();expect(remove).toHaveBeenCalledTimes(2);
+  });
+  it("uses the native subscription on a modern module",()=>{
+    const remove=jest.fn(),native={addListener:jest.fn(()=>({remove}))};
+    const core={NativeModule:function(){}};
+    expect(eventMode(native,core)).toBe("direct");
+    const sub=subscribeNative(native,core,"onToastEvent",fn);
+    expect(native.addListener).toHaveBeenCalledWith("onToastEvent",fn);sub.remove();expect(remove).toHaveBeenCalledTimes(1);
+  });
+  it("does not invent capabilities for async-only or unversioned binaries",()=>{
+    expect(readNativeCapabilities({...methods,getCapabilities:()=>Promise.resolve(caps)},"legacy")).toEqual(noCapabilities(true));
+    expect(readNativeCapabilities({...methods,burntCapabilities:caps},"unavailable").toastBanner).toBe(false);
   });
 });

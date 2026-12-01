@@ -1,7 +1,7 @@
 name: Burnt JS contract checks
 on:
   push:
-    branches: [master]
+    branches: [master, feat/part-07-theme-lab]
   pull_request:
 
 concurrency:
@@ -23,3 +23,5 @@ jobs:
         run: corepack yarn build
       - name: Unit tests
         run: corepack yarn test --watch=false --runInBand
+      - name: Typecheck Theme Lab and typed examples
+        run: ./node_modules/.bin/tsc -p example/tsconfig.lab.json

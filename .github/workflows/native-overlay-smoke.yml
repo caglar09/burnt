@@ -1,7 +1,7 @@
 name: Native overlay smoke builds
 on:
   push:
-    branches: [master]
+    branches: [master, feat/part-07-theme-lab]
   pull_request:
 
 concurrency:
@@ -27,9 +27,6 @@ jobs:
       - name: Install example
         working-directory: example
         run: corepack yarn install --no-frozen-lockfile
-      - name: Generate native Android project
-        working-directory: example
-        run: npx expo prebuild --platform android --no-install
       - name: Compile Android Kotlin
         working-directory: example/android
         run: ./gradlew :burnt:compileDebugKotlin --no-daemon --stacktrace
@@ -48,9 +45,6 @@ jobs:
       - name: Install example
         working-directory: example
         run: corepack yarn install --no-frozen-lockfile
-      - name: Generate native iOS project
-        working-directory: example
-        run: npx expo prebuild --platform ios --no-install
       - name: Fix legacy RN 0.70 Boost archive mirror
         run: |
           python3 - <<'PY'

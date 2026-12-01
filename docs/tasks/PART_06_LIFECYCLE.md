@@ -22,3 +22,5 @@ G2: deterministic results, coexistence and cleanup with runtime evidence.
 Record commit, changed files, exact commands, platform/version/device, observed results, evidence links, known limitations and next task. Mark unavailable tests NOT RUN/BLOCKED. Follow [agent instructions](../../AGENTS.md).
 
 Handoff: same-owner process-local resume, generation guards, watchdog, native/JS cleanup and tests added. See PART_06_VERIFICATION.md and observed acceptance evidence. First Android SDK compile name clash fixed; rerun required. Device/runtime tests not run. Part 07 explicitly authorized by maintainer, not a passed G2.
+
+After rename fix: Swift/Kotlin lane and Android SDK host checks PASS at 72553b5; existing JS workflow 32/32 PASS. UIKit/device gates open. See acceptance evidence.

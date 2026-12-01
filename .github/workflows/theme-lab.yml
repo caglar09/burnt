@@ -1,0 +1,33 @@
+name: Theme Lab resource checks
+on:
+  push:
+    branches: [feat/part-07-theme-lab]
+    paths: ['example/resources/**','.github/workflows/theme-lab.yml']
+  pull_request:
+    paths: ['example/resources/**','.github/workflows/theme-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resource-source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile example/resources/install.py
+      - run: ruby -c example/resources/link_ios.rb
+      - run: python3 example/resources/install.py --platform fetch-only --cache-dir /tmp/burnt-lab-resources
+      - name: Verify generated icon and keep XML
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          import struct
+          p=Path('/tmp/burnt-lab-resources')
+          png=(p/'burnt_lab_mark.png').read_bytes()
+          assert png[:8]==b'\x89PNG\r\n\x1a\n'
+          assert struct.unpack('>II',png[16:24])==(96,96)
+          assert ET.parse(p/'burnt_lab_mark.xml').getroot().tag=='vector'
+          assert ET.parse(p/'burnt_lab_keep.xml').getroot().attrib['{http://schemas.android.com/tools}keep']=='@drawable/burnt_lab_mark,@font/burnt_lab_font'
+          assert 'SIL OPEN FONT LICENSE' in (p/'OFL.txt').read_text()
+          print('Pinned font/license and generated artwork source checks passed')
+          PY

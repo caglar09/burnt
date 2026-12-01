@@ -8,7 +8,7 @@ Candidate native custom renderer, not release verification. Stacked on Part 04. 
 - Source validation is defensive at native boundary; JS validator remains canonical for complete theme schema. No user payload logging. Native UI and animation behavior must be tested on devices.
 
 ## Manual fixture matrix — NOT RUN
-Use foundation-expo App.js root, RN Modal and nested Modal panels. Rebuild local native package; use public custom banner/pill/update/dismiss buttons. Record OS, device, build SHA, logs and actual UI.
+Use example/ Overlay / lifecycle / queue examples and Theme Lab root, RN Modal and nested Modal panels. Rebuild local native app; use public custom banner/pill/update/dismiss buttons. Record OS, device, build SHA, logs and actual UI.
 | Scenario | Expected |
 |---|---|
 | Banner/pill top and bottom | safe-area offset, width/maxWidth, native rounded pill, text wraps/clips, no focus theft |
@@ -28,3 +28,6 @@ Use foundation-expo App.js root, RN Modal and nested Modal panels. Rebuild local
 - Pill layout is compact, fully rounded (radius = half measured height); banner honors surface radius. Text maxLines caps each title/message separately. Android shadows approximate elevation; offsetX/Y and exact opacity not guaranteed. iOS shadow uses layer parameters. Haptic warning/error map to reject feedback on supported Android API (fallback on older systems); actual vibration is device/OS dependent. Haptic fires once at shown; explicit haptic update may play when already shown; rehost does not replay.
 - Native animation entrance only, completion is shown boundary (not measured first frame); dismissal removes host immediately. Persistent and same-ID replacement implemented; no optional queue coalescing beyond same ID. Native font/asset lookup is uncached, bounded per view, missing resources fall back. Android resource shrinking needs app keep rules. View.tag testID requires tooling support.
 - Resume, comprehensive lifecycle/race hardening, pixel-level/accessibility/device/performance evidence deferred. Do not claim full native parity or merge/release while gates are open.
+
+
+> Maintainer scope update (2026-12-01): `example/` is now the only maintained example. The separate fixed-version Foundation Expo/bare fixtures and their dedicated CI were removed. Earlier fixture references/results are historical, not current commands or successful compatibility evidence. Use [example guide](../example/README.md) for current setup. Modern Expo/bare verification remains NOT RUN; G1/G2 stay open.
