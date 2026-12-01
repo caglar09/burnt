@@ -7,7 +7,6 @@ final class CustomToastV2:UIViewController {
   private var widthConstraint:NSLayoutConstraint?
   private var maxWidthConstraint:NSLayoutConstraint?
   private var finished=false
-  private var startPoint:CGPoint?
   var onDismiss:((String)->Void)?
   init(_ d:OverlayDescriptorV2){self.d=d;super.init(nibName:nil,bundle:nil)}
   required init?(coder:NSCoder){return nil}
@@ -80,7 +79,7 @@ final class CustomToastV2:UIViewController {
     let available=max(1,view.safeAreaLayoutGuide.layoutFrame.width-16)
     let w=min(OverlayStyleV2.width(layout["width"],available:available,fallback:available),OverlayStyleV2.width(layout["maxWidth"],available:available,fallback:480))
     maxWidthConstraint?.constant=w;widthConstraint?.constant=w
-    if pill {banner.layer.cornerRadius=max(OverlayStyleV2.number(surface["cornerRadius"],12,max:512),banner.bounds.height/2)}
+    if pill {banner.layer.cornerRadius=banner.bounds.height/2}
     banner.layer.shadowPath=UIBezierPath(roundedRect:banner.bounds,cornerRadius:banner.layer.cornerRadius).cgPath
   }
   func update(_ value:OverlayDescriptorV2,playHaptic:Bool){d=value;if isViewLoaded{render();if playHaptic{haptic()}}}

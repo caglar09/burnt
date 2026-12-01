@@ -56,7 +56,7 @@ internal class CustomToastV2(private val activity:Activity,private var d:Overlay
   }
   override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int){
     super.onSizeChanged(w,h,oldw,oldh)
-    if(pill&&h>0)background=s.shape(activity,surface,Color.DKGRAY,maxOf(s.number(surface.opt("cornerRadius"),12.0,max=512.0),h/(2.0*resources.displayMetrics.density)))
+    if(pill&&h>0)background=s.shape(activity,surface,Color.DKGRAY,h/(2.0*resources.displayMetrics.density))
   }
   private fun render(){
     removeAllViews()

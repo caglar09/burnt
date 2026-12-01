@@ -1,8 +1,7 @@
 import UIKit
 import CoreFoundation
 
-// Part 03 vertical slice. Only the internal probe uses these hosts;
-// public renderer capabilities remain disabled until Parts 04/05.
+// Module-owned native hosts for the v2 renderers; all mutations on main.
 final class OverlayCoordinatorV2 {
   private let dialog = OverlayLaneV2(.dialog)
   private let toast = OverlayLaneV2(.toast)
@@ -49,6 +48,7 @@ final class OverlayCoordinatorV2 {
     guard let d = try? OverlayDescriptorV2.decode(json) else { return "ERR_INVALID_OPTIONS" }
     if let expected=expected, d.kind != expected { return "ERR_INVALID_OPTIONS" }
     if d.kind == .dialog && !DialogValidationV2.valid(d) { return "ERR_INVALID_OPTIONS" }
+    if d.kind == .toast && !ToastValidationV2.valid(d) { return "ERR_INVALID_OPTIONS" }
     guard let owner = eligibleScene() else { return "ERR_HOST_UNAVAILABLE" }
     guard scene == nil || scene === owner else { return "ERR_HOST_UNAVAILABLE" }
     guard !descriptors.keys.contains(d.instanceId) else { return "ERR_INVALID_OPTIONS" }
@@ -73,17 +73,15 @@ final class OverlayCoordinatorV2 {
   func updateToast(id: String, instanceId: String?, json: String) -> String? {
     guard json.utf8.count <= 262144, let data = json.data(using: .utf8),
           let patch = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], !patch.isEmpty,
-          Set(patch.keys).isSubset(of: Set(["title", "message", "duration"])),
-          patch["title"] == nil || (patch["title"] as? String).map({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.utf16.count <= 2048 }) == true,
-          patch["message"] == nil || (patch["message"] as? String).map({ $0.utf16.count <= 16384 }) == true,
-          patch["duration"] == nil || duration(patch) != nil else { return "ERR_INVALID_OPTIONS" }
+          ToastValidationV2.validPatch(patch) else { return "ERR_INVALID_OPTIONS" }
     tick()
     guard let request = toast.updateDuration(id: id, instanceId: instanceId, duration: duration(patch), now: now),
           let old = descriptors[request.instanceId] else { schedule(); return "ERR_HOST_UNAVAILABLE" }
     let options = old.options.merging(patch) { _, new in new }
-    descriptors[request.instanceId] = OverlayDescriptorV2(kind: old.kind, id: old.id, instanceId: old.instanceId, options: options, theme: old.theme)
-    if toast.active?.instanceId == request.instanceId, let controller = toastWindow?.rootViewController as? ProbeToastController {
-      controller.setText(title: options["title"] as? String ?? "Toast probe", message: options["message"] as? String)
+    let updated=OverlayDescriptorV2(kind: old.kind, id: old.id, instanceId: old.instanceId, options: options, theme: old.theme)
+    descriptors[request.instanceId] = updated
+    if toast.active?.instanceId == request.instanceId, let controller = toastWindow?.rootViewController as? CustomToastV2 {
+      controller.update(updated,playHaptic:request.shown && patch["haptic"] != nil)
     }
     tick(); schedule()
     return nil
@@ -137,11 +135,8 @@ final class OverlayCoordinatorV2 {
       window.makeKeyAndVisible()
     } else {
       let window = PassthroughToastWindow(windowScene: owner)
-      let layout = d.theme["layout"] as? [String: Any]
-      let interaction = d.theme["interaction"] as? [String: Any]
-      let controller = ProbeToastController(bottom: layout?["position"] as? String == "bottom", tap: interaction?["tapToDismiss"] as? Bool ?? true)
-      controller.setText(title: d.options["title"] as? String ?? "Toast probe", message: d.options["message"] as? String)
-      controller.onTap = { [weak self] in self?.finish(.toast, request.instanceId, reason: "tap") }
+      let controller=CustomToastV2(d)
+      controller.onDismiss = { [weak self] reason in self?.finish(.toast, request.instanceId, reason: reason) }
       window.rootViewController = controller
       window.banner = controller.banner
       window.backgroundColor = .clear
@@ -159,6 +154,11 @@ final class OverlayCoordinatorV2 {
       }
       if let renderer = host.rootViewController as? CustomDialogV2 {
         renderer.animateIn { [weak self] in self?.shown(kind, request.instanceId) }
+      } else if let renderer=host.rootViewController as? CustomToastV2 {
+        renderer.animateIn { [weak self, weak renderer] in
+          guard let self=self,self.toast.active?.instanceId == request.instanceId,self.toastWindow?.rootViewController === renderer else{return}
+          renderer?.haptic();self.shown(kind,request.instanceId)
+        }
       } else { self.shown(kind, request.instanceId) }
     }
   }
@@ -200,34 +200,4 @@ private final class PassthroughToastWindow: UIWindow {
           banner.bounds.contains(banner.convert(point, from: self)) else { return nil }
     return super.hitTest(point, with: event)
   }
-}
-private final class ProbeToastController: UIViewController {
-  let banner = UIControl()
-  private let label = UILabel()
-  private let bottom: Bool
-  private let tap: Bool
-  var onTap: (() -> Void)?
-  init(bottom: Bool, tap: Bool) { self.bottom = bottom; self.tap = tap; super.init(nibName: nil, bundle: nil) }
-  required init?(coder: NSCoder) { return nil }
-  func setText(title: String, message: String?) { label.text = [title, message].compactMap { $0 }.joined(separator: "\n") }
-  override func viewDidLoad() {
-    super.viewDidLoad(); view.backgroundColor = .clear
-    banner.backgroundColor = .darkGray; banner.layer.cornerRadius = 8
-    banner.translatesAutoresizingMaskIntoConstraints = false
-    banner.isUserInteractionEnabled = tap
-    label.textColor = .white; label.numberOfLines = 3; label.textAlignment = .center
-    label.translatesAutoresizingMaskIntoConstraints = false; label.isUserInteractionEnabled = false
-    banner.addSubview(label); view.addSubview(banner)
-    NSLayoutConstraint.activate([
-      banner.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
-      banner.widthAnchor.constraint(lessThanOrEqualToConstant: 360),
-      banner.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
-      banner.trailingAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -12),
-      bottom ? banner.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12) : banner.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
-      label.leadingAnchor.constraint(equalTo: banner.leadingAnchor, constant: 16), label.trailingAnchor.constraint(equalTo: banner.trailingAnchor, constant: -16),
-      label.topAnchor.constraint(equalTo: banner.topAnchor, constant: 12), label.bottomAnchor.constraint(equalTo: banner.bottomAnchor, constant: -12)
-    ])
-    banner.addTarget(self, action: #selector(tapped), for: .touchUpInside)
-  }
-  @objc private func tapped() { if tap { onTap?() } }
 }

@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: swiftc ios/Overlay/OverlayDescriptorV2.swift ios/Overlay/DialogValidationV2.swift tests/renderers/swift/main.swift -o /tmp/burnt-renderer
+      - run: swiftc ios/Overlay/OverlayDescriptorV2.swift ios/Overlay/DialogValidationV2.swift ios/Overlay/ToastValidationV2.swift tests/renderers/swift/main.swift -o /tmp/burnt-renderer
       - run: /tmp/burnt-renderer src/v2/__fixtures__
   kotlin-admission:
     runs-on: ubuntu-24.04
@@ -24,5 +24,5 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: curl --fail --location --retry 3 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o /tmp/json.jar
-      - run: kotlinc android/src/main/java/expo/modules/burnt/overlay/OverlayDescriptorV2.kt android/src/main/java/expo/modules/burnt/overlay/DialogValidationV2.kt tests/renderers/kotlin/Main.kt -cp /tmp/json.jar -include-runtime -d /tmp/burnt-renderer.jar
+      - run: kotlinc android/src/main/java/expo/modules/burnt/overlay/OverlayDescriptorV2.kt android/src/main/java/expo/modules/burnt/overlay/DialogValidationV2.kt android/src/main/java/expo/modules/burnt/overlay/ToastValidationV2.kt tests/renderers/kotlin/Main.kt -cp /tmp/json.jar -include-runtime -d /tmp/burnt-renderer.jar
       - run: java -cp /tmp/burnt-renderer.jar:/tmp/json.jar expo.modules.burnt.overlay.MainKt src/v2/__fixtures__
