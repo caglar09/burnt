@@ -1,9 +1,9 @@
 PODS:
   - boost (1.76.0)
-  - Burnt (0.1.0):
+  - Burnt (0.12.0):
     - ExpoModulesCore
-    - SPAlert
-    - SPIndicator
+    - SPAlert (~> 4.2)
+    - SPIndicator (~> 1.6)
   - DoubleConversion (1.1.6)
   - EXApplication (5.0.1):
     - ExpoModulesCore
@@ -447,8 +447,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native/ReactCommon/yoga"
 
 SPEC CHECKSUMS:
-  boost: a7c83b31436843459a1961bfd74b96033dc77234
-  Burnt: 1e15a7fcc918487600bdf071a8ddb30459c932a2
+  boost: 9fa78656d705f55b1220151d997e57e2a3f2cde0
+  Burnt: 7042cbd8d9923387cbbb0e261cf13282a657b3c1
   DoubleConversion: 5189b271737e1565bdce30deb4a08d647e3f5f54
   EXApplication: 034b1c40a8e9fe1bff76a1e511ee90dff64ad834
   EXConstants: 3c86653c422dd77e40d10cbbabb3025003977415
@@ -494,4 +494,4 @@ SPEC CHECKSUMS:
 
 PODFILE CHECKSUM: f87eb38212763a634a44df102b36fba5412ff50e
 
-COCOAPODS: 1.11.2
+COCOAPODS: 1.16.2

@@ -18,7 +18,6 @@ export default function App() {
   const content = (
     <>
 
-      <View style={{ height: 16 }} />
       <Text
         style={[styles.text, styles.purple]}
         onPress={async () => {
@@ -34,7 +33,6 @@ export default function App() {
       >
         Confirm Dialog
       </Text>
-      <View style={{ height: 16 }} />
       <Text
         style={[styles.text, styles.purple]}
         onPress={async () => {
@@ -53,6 +51,32 @@ export default function App() {
         Prompt Dialog
       </Text>
       <Text
+        style={[styles.text, styles.purple]}
+        onPress={async () => {
+          // Fire a second dialog while the first is still on screen.
+          // Only one dialog is visible at a time, so the second one queues
+          // and opens on top as soon as the first is dismissed.
+          const first = Burnt.confirm({
+            title: "First dialog",
+            message: "A second dialog is opened while this one is active.",
+            confirmText: "Next",
+          });
+          const second = Burnt.confirm({
+            title: "Second dialog",
+            message: "I was opened on top of the first one.",
+            confirmText: "Done",
+          });
+          const [a, b] = await Promise.all([first, second]);
+          Burnt.toast({
+            title: `First: ${a ? "confirmed" : "dismissed"} · Second: ${
+              b ? "confirmed" : "dismissed"
+            }`,
+          });
+        }}
+      >
+        Dialog Over Dialog
+      </Text>
+      <Text
         style={[styles.text, styles.red]}
         onPress={async () => {
           Burnt.alert({
@@ -64,7 +88,6 @@ export default function App() {
       >
         Error Alert
       </Text>
-      <View style={{ height: 16 }} />
       <Text
         style={[styles.text, styles.orange]}
         onPress={async () => {
@@ -78,7 +101,6 @@ export default function App() {
         Success Alert
       </Text>
 
-      <View style={{ height: 16 }} />
       <Text
         style={[styles.text, styles.yellow]}
         onPress={async () => {
@@ -100,7 +122,6 @@ export default function App() {
         Loading Alert
       </Text>
 
-      <View style={{ height: 16 }} />
       <Text
         style={[styles.text, styles.yellow]}
         onPress={async () => {
@@ -120,7 +141,6 @@ export default function App() {
         Custom Icon Alert
       </Text>
 
-      <View style={{ height: 16 }} />
 
       <Text
         style={[styles.text, styles.green]}
@@ -135,7 +155,6 @@ export default function App() {
         Error Toast
       </Text>
 
-      <View style={{ height: 16 }} />
 
       <Text
         style={[styles.text, styles.blue]}
@@ -149,7 +168,6 @@ export default function App() {
       >
         Success Toast
       </Text>
-      <View style={{ height: 16 }} />
       <Text
         style={[styles.text, styles.blue]}
         onPress={async () => {
@@ -161,7 +179,6 @@ export default function App() {
       >
         Without Icon Toast
       </Text>
-      <View style={{ height: 16 }} />
       <Text
         style={[styles.text, styles.blue]}
         onPress={async () => {
@@ -187,9 +204,8 @@ export default function App() {
   return (
     <>
       <View style={styles.container}>
-        <StatusBar style='light' />
+        <StatusBar style='dark' />
         {content}
-        <View style={{ height: 16 }} />
         <Text
           style={[styles.text, styles.purple]}
           onPress={async () => {
@@ -207,7 +223,7 @@ export default function App() {
           <View style={[styles.container]}>{content}</View>
         </Modal>
       </View>
-      <Toaster theme='dark' />
+      <Toaster theme='light' />
     </>
   );
 }
@@ -215,23 +231,21 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#151718",
+    backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
   },
   green: {
-    backgroundColor: "#0F291E",
-    color: "#4CC38A",
-    borderColor: "#164430",
+    backgroundColor: "#DCFCE7",
+    color: "#16A34A",
   },
   red: {
-    backgroundColor: "#481A1D",
-    color: "#FF6369",
-    borderColor: "#671E22",
+    backgroundColor: "#FEE2E2",
+    color: "#DC2626",
   },
   purple: {
-    backgroundColor: "#301A3A",
-    color: "#BF7AF0",
+    backgroundColor: "#F3E8FF",
+    color: "#7E22CE",
   },
   text: {
     // height: 30,
@@ -242,10 +256,11 @@ const styles = StyleSheet.create({
     fontSize: 18,
     width: 200,
     textAlign: "center",
+    marginVertical: 8,
   },
-  orange: { backgroundColor: "#391A03", color: "#FF8B3E" },
-  yellow: { backgroundColor: "#2C2100", color: "#F5D90A" },
-  blue: { backgroundColor: "#0A1A2C", color: "#4CB5FF" },
+  orange: { backgroundColor: "#FFEDD5", color: "#EA580C" },
+  yellow: { backgroundColor: "#FEF9C3", color: "#A16207" },
+  blue: { backgroundColor: "#DBEAFE", color: "#2563EB" },
 });
 
 const WebIcon = () => {
