@@ -12,6 +12,15 @@ class BurntModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("Burnt")
 
+    // Descriptor schema only; advertise no custom renderer capabilities.
+    Function("getCapabilities") {
+      mapOf(
+        "apiVersion" to 1, "schemaVersion" to 2,
+        "dialogTheming" to false, "dialogHandles" to false, "dialogEvents" to false,
+        "toastBanner" to false, "toastEvents" to false, "lifecycleResume" to false
+      )
+    }
+
     AsyncFunction("dialogAsync") { options: DialogOptions, promise: Promise ->
       val activity = appContext.currentActivity
       if (activity == null) {

@@ -24,6 +24,11 @@ export type DialogOptionsV2 = ThemeSelection<"dialog"> & {
   actions:BurntAction[];fields?:BurntField[];testID?:string;accessibilityLabel?:string;
   dismissOnBack?:boolean;dismissOnBackdrop?:boolean;lifecycle?:"dismiss"|"resume";queuePolicy?:DialogQueuePolicy;
 };
+export type ConfirmOptionsV2 = ThemeSelection<"dialog"> & {
+  title:string;message?:string;icon?:BurntIcon|DialogIcon;confirmText?:string;cancelText?:string;destructive?:boolean;
+  queuePolicy?:DialogQueuePolicy;id?:string;testID?:string;accessibilityLabel?:string;lifecycle?:"dismiss"|"resume";
+};
+export type PromptOptionsV2 = ConfirmOptionsV2 & {placeholder?:string;value?:string;required?:boolean;maxLength?:number;multiline?:boolean};
 export type ToastOptionsV2 = ThemeSelection<"toast"> & {
   id?:string;title:string;message?:string;duration?:number;layout?:"pill"|"banner";
   icon?:BurntIcon;haptic?:"success"|"warning"|"error"|"none";testID?:string;accessibilityLabel?:string;

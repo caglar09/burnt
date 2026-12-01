@@ -209,6 +209,15 @@ enum ToastPresentSide: String, Enumerable {
 public class BurntModule: Module {
   public func definition() -> ModuleDefinition {
     Name("Burnt")
+
+    // Schema is defined, but legacy renderer cannot consume v2 requests yet.
+    Function("getCapabilities") { () -> [String: Any] in
+      return [
+        "apiVersion": 1, "schemaVersion": 2,
+        "dialogTheming": false, "dialogHandles": false, "dialogEvents": false,
+        "toastBanner": false, "toastEvents": false, "lifecycleResume": false
+      ]
+    }
     
     AsyncFunction("toastAsync") { (options: ToastOptions) -> Void in
       var preset: SPIndicatorIconPreset?
