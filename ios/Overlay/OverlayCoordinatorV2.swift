@@ -51,7 +51,7 @@ final class OverlayCoordinatorV2 {
     guard !descriptors.keys.contains(d.instanceId) else { return "ERR_INVALID_OPTIONS" }
     if (d.options["lifecycle"] as? String ?? "dismiss") != "dismiss" { return "ERR_UNSUPPORTED_CAPABILITY" }
     let kind: OverlayLaneV2.Kind = d.kind == .dialog ? .dialog : .toast
-    let seconds = kind == .toast ? duration(d.options) : 0
+    let seconds: Double? = kind == .toast ? duration(d.options) : 0
     guard let seconds = seconds else { return "ERR_INVALID_OPTIONS" }
     tick()
     scene = owner
@@ -76,7 +76,7 @@ final class OverlayCoordinatorV2 {
           patch["duration"] == nil || duration(patch) != nil else { return "ERR_INVALID_OPTIONS" }
     tick()
     guard let request = toast.updateDuration(id: id, instanceId: instanceId, duration: duration(patch), now: now),
-          let old = descriptors[request.instanceId] else { return "ERR_HOST_UNAVAILABLE" }
+          let old = descriptors[request.instanceId] else { schedule(); return "ERR_HOST_UNAVAILABLE" }
     let options = old.options.merging(patch) { _, new in new }
     descriptors[request.instanceId] = OverlayDescriptorV2(kind: old.kind, id: old.id, instanceId: old.instanceId, options: options, theme: old.theme)
     if toast.active?.instanceId == request.instanceId, let controller = toastWindow?.rootViewController as? ProbeToastController {

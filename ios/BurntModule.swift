@@ -207,8 +207,48 @@ enum ToastPresentSide: String, Enumerable {
 }
 
 public class BurntModule: Module {
+  // Accessed only on main. No static ownership of a JS runtime.
+  private var coordinatorV2: OverlayCoordinatorV2?
+  private func probeCoordinator() -> OverlayCoordinatorV2 {
+    if let existing = coordinatorV2 { return existing }
+    let new = OverlayCoordinatorV2 { [weak self] kind, event in
+      self?.sendEvent("onCoordinatorProbeEvent", event.merging(["kind": kind]) { _, next in next })
+    }
+    coordinatorV2 = new
+    return new
+  }
+
   public func definition() -> ModuleDefinition {
     Name("Burnt")
+    Events("onCoordinatorProbeEvent")
+
+    // Internal integration-fixture bridge; not public v2 rendering API.
+    AsyncFunction("coordinatorProbeShow") { (json: String, promise: Promise) in
+      if let code = self.probeCoordinator().show(json) { promise.reject(code, "Coordinator probe rejected.") }
+      else { promise.resolve(nil) }
+    }.runOnQueue(.main)
+    AsyncFunction("coordinatorProbeDismiss") { (kind: String, id: String, instanceId: String?, promise: Promise) in
+      guard kind == "dialog" || kind == "toast" else { promise.reject("ERR_INVALID_OPTIONS", "Invalid lane."); return }
+      self.coordinatorV2?.dismiss(kind == "dialog" ? .dialog : .toast, id: id, instanceId: instanceId)
+      promise.resolve(nil)
+    }.runOnQueue(.main)
+    AsyncFunction("coordinatorProbeDismissAll") { (kind: String, promise: Promise) in
+      guard kind == "dialog" || kind == "toast" else { promise.reject("ERR_INVALID_OPTIONS", "Invalid lane."); return }
+      self.coordinatorV2?.dismissAll(kind == "dialog" ? .dialog : .toast)
+      promise.resolve(nil)
+    }.runOnQueue(.main)
+    AsyncFunction("coordinatorProbeUpdateToast") { (id: String, instanceId: String?, json: String, promise: Promise) in
+      if let coordinator = self.coordinatorV2 {
+        if let code = coordinator.updateToast(id: id, instanceId: instanceId, json: json) { promise.reject(code, "Coordinator probe update rejected.") }
+        else { promise.resolve(nil) }
+      } else { promise.reject("ERR_HOST_UNAVAILABLE", "No active probe.") }
+    }.runOnQueue(.main)
+    OnDestroy {
+      // Suppress event delivery after runtime destruction.
+      if Thread.isMainThread { self.coordinatorV2?.dispose(); self.coordinatorV2 = nil }
+      else { DispatchQueue.main.async { self.coordinatorV2?.dispose(); self.coordinatorV2 = nil } }
+    }
+
 
     // Schema is defined, but legacy renderer cannot consume v2 requests yet.
     Function("getCapabilities") { () -> [String: Any] in

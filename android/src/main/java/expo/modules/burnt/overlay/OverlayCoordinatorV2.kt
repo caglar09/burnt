@@ -69,8 +69,8 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
     if(patch.has("message") && (patch.opt("message") as? String)?.let { it.length<=16384 } != true) return "ERR_INVALID_OPTIONS"
     if(patch.has("duration") && duration(patch)==null) return "ERR_INVALID_OPTIONS"
     tick()
-    val request=toast.updateDuration(id,instanceId,duration(patch),now) ?: return "ERR_HOST_UNAVAILABLE"
-    val old=descriptors[request.instanceId] ?: return "ERR_HOST_UNAVAILABLE"
+    val request=toast.updateDuration(id,instanceId,duration(patch),now) ?: run { schedule(); return "ERR_HOST_UNAVAILABLE" }
+    val old=descriptors[request.instanceId] ?: run { schedule(); return "ERR_HOST_UNAVAILABLE" }
     val options=JSONObject(old.options.toString())
     patch.keys().forEach { options.put(it,patch.get(it)) }
     descriptors[request.instanceId]=old.copy(options=options)
