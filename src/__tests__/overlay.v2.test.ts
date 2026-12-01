@@ -1,0 +1,82 @@
+import { OverlayClient } from "../v2/overlay";
+import { noCapabilities } from "../v2/transport.types";
+import { readNativeCapabilities } from "../v2/transport.native";
+import type { ThemeKind } from "../v2/theme.types";
+import type { OverlayEvent } from "../v2/api.types";
+const caps={...noCapabilities(true),apiVersion:2,schemaVersion:2,dialogHandles:true,dialogTheming:true,dialogEvents:true,toastBanner:true,toastEvents:true,lifecycleResume:true};
+function harness(capabilities=caps) {
+  const callbacks=new Map<ThemeKind,(event:unknown)=>void>();
+  const remove=jest.fn();
+  const invoke=jest.fn((..._args:unknown[])=>Promise.resolve());
+  const listen=jest.fn((kind:ThemeKind,cb:(event:unknown)=>void)=>{
+    callbacks.set(kind,cb);
+    return {remove:()=>{remove();callbacks.delete(kind);}};
+  });
+  const client=new OverlayClient({capabilities:()=>capabilities,invoke,listen});
+  const emit=(kind:ThemeKind,handle:{id:string;instanceId:string},patch:Partial<OverlayEvent>)=>callbacks.get(kind)?.({id:handle.id,instanceId:handle.instanceId,...patch});
+  return {client,invoke,listen,remove,emit};
+}
+describe("v2 capabilities",()=>{
+  it("reports missing/old/mismatched binaries conservatively",()=>{
+    expect(readNativeCapabilities(null)).toEqual(noCapabilities());
+    expect(readNativeCapabilities({toastAsync:()=>{}})).toEqual(noCapabilities(true));
+    expect(readNativeCapabilities({getCapabilities:()=>({...caps,schemaVersion:3})}).dialogHandles).toBe(false);
+    expect(readNativeCapabilities({getCapabilities:()=>caps}).toastBanner).toBe(false);
+    const mock=()=>{};
+    expect(readNativeCapabilities({getCapabilities:()=>caps,addListener:mock,showDialogV2:mock,dismissDialogV2:mock,dismissAllDialogsV2:mock}).dialogTheming).toBe(true);
+  });
+  it("does not invoke unsupported features",()=>{
+    const h=harness(noCapabilities(true));
+    expect(()=>h.client.showToast({title:"Test"})).toThrow("does not support");
+    expect(h.invoke).not.toHaveBeenCalled();
+    expect(h.listen).not.toHaveBeenCalled();
+  });
+});
+describe("v2 handle/event transport",()=>{
+  it("subscribes before native invocation, only resolves shown on event, and settles dialog once",async()=>{
+    const h=harness();
+    const listener=jest.fn();
+    const subscription=h.client.listen("dialog",listener);
+    const handle=h.client.showDialog({title:"Test",actions:[{id:"ok",title:"OK"}]});
+    const shown=jest.fn();void handle.shown.then(shown);
+    await Promise.resolve();expect(shown).not.toHaveBeenCalled();
+    expect(h.listen).toHaveBeenCalledTimes(1);
+    expect(h.invoke).toHaveBeenCalledWith("showDialogV2",expect.any(String));
+    h.emit("dialog",handle,{state:"shown",sequence:1});await handle.shown;
+    h.emit("dialog",handle,{state:"shown",sequence:2});
+    h.emit("dialog",handle,{state:"hidden",sequence:3,result:{status:"action",actionId:"ok",values:{}}});
+    h.emit("dialog",handle,{state:"hidden",sequence:4,result:{status:"dismissed",reason:"back"}});
+    await expect(handle.result).resolves.toEqual({status:"action",actionId:"ok",values:{}});
+    expect(listener).toHaveBeenCalledTimes(2);
+    subscription.remove();subscription.remove();expect(h.remove).toHaveBeenCalledTimes(1);
+  });
+  it("targets exact generations and cancels never-shown toast",async()=>{
+    const h=harness();
+    const a=h.client.showToast({title:"One",id:"same"});
+    const b=h.client.showToast({title:"Two",id:"same"});
+    expect(a.instanceId).not.toBe(b.instanceId);
+    await a.dismiss();
+    expect(h.invoke).toHaveBeenCalledWith("dismissToastV2","same",a.instanceId);
+    h.emit("toast",a,{state:"hidden",sequence:1,reason:"replaced"});
+    await expect(a.shown).rejects.toMatchObject({code:"ERR_NOT_SHOWN"});
+    await expect(a.hidden).resolves.toMatchObject({reason:"replaced"});
+    await a.dismiss();await expect(a.update({title:"stale"})).rejects.toMatchObject({code:"ERR_HOST_UNAVAILABLE"});
+    await b.update({duration:0});expect(h.invoke).toHaveBeenCalledWith("updateToastV2","same",b.instanceId,'{"duration":0}');
+    await h.client.dismiss("toast","same");expect(h.invoke).toHaveBeenCalledWith("dismissToastV2","same",null);
+    h.emit("toast",b,{state:"shown",sequence:1});
+    h.emit("toast",b,{state:"hidden",sequence:2,reason:"programmatic"});
+    await b.shown;await b.hidden;expect(h.remove).toHaveBeenCalledTimes(1);
+  });
+  it("rejects both handle promises on native admission failure and releases subscription",async()=>{
+    const h=harness();h.invoke.mockRejectedValueOnce(Object.assign(new Error("queue"),{code:"ERR_QUEUE_FULL"}));
+    const handle=h.client.showToast({title:"Test"});
+    await expect(handle.shown).rejects.toMatchObject({code:"ERR_QUEUE_FULL"});
+    await expect(handle.hidden).rejects.toMatchObject({code:"ERR_QUEUE_FULL"});
+    expect(h.remove).toHaveBeenCalledTimes(1);
+  });
+  it("reports a malformed identifiable terminal event instead of stranding a promise",async()=>{
+    const h=harness();const handle=h.client.showDialog({title:"Test",actions:[{id:"ok",title:"OK"}]});
+    h.emit("dialog",handle,{state:"hidden",sequence:1,result:{status:"dismissed",reason:"unknown"} as any});
+    await expect(handle.result).rejects.toMatchObject({code:"ERR_NATIVE_PROTOCOL"});
+  });
+});

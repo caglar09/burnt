@@ -1,23 +1,16 @@
-// Resolve on invocation, never at module import. Expo remains a native host prerequisite.
-type NativeMethods = Record<string, unknown>;
-
-export function callNative<T>(method: string, ...args: unknown[]): T {
-  let native: NativeMethods;
+import { BurntError } from "./v2/errors";
+// Resolve on invocation, never at import. Expo remains a native host prerequisite.
+export type NativeMethods = Record<string, unknown>;
+export function optionalNativeModule(): NativeMethods | null {
   try {
-    // Keep this lazy: an absent/older binary must not prevent importing Burnt.
     const { requireNativeModule } = require("expo-modules-core");
-    native = requireNativeModule("Burnt");
-    if (!native) throw new Error("Missing Burnt");
-  } catch {
-    throw Object.assign(new Error("[burnt] Native module unavailable; rebuild the app with Burnt installed."), {
-      code: "ERR_NATIVE_UNAVAILABLE",
-    });
-  }
+    return requireNativeModule("Burnt") || null;
+  } catch { return null; }
+}
+export function callNative<T>(method: string, ...args: unknown[]): T {
+  const native = optionalNativeModule();
+  if (!native) throw new BurntError("ERR_NATIVE_UNAVAILABLE","Native module unavailable; rebuild the app with Burnt installed.");
   const fn = native[method];
-  if (typeof fn !== "function") {
-    throw Object.assign(new Error("[burnt] Native binary does not support " + method + "; rebuild the app."), {
-      code: "ERR_UNSUPPORTED_CAPABILITY",
-    });
-  }
-  return fn.apply(native, args) as T;
+  if (typeof fn !== "function") throw new BurntError("ERR_UNSUPPORTED_CAPABILITY","Native binary does not support " + method + "; rebuild the app.");
+  return fn.apply(native,args) as T;
 }

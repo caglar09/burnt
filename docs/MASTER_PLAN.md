@@ -1,6 +1,6 @@
 # Burnt Native Overlay SDK — Master Plan
 
-Status: **approved scope / implementation not started**. Baseline: `2b5b4f9649cc6526ca809c3d2ef9ab45252b7d46` (merged interactive-dialog fork). This is a library-only initiative. All APIs below are targets unless explicitly identified as baseline.
+Status: **approved scope / Parts 01–02 candidate implementation; verification pending**. Baseline: `2b5b4f9649cc6526ca809c3d2ef9ab45252b7d46` (merged interactive-dialog fork). This is a library-only initiative. All APIs below are targets unless explicitly identified as baseline.
 
 ## Goal and scope
 Build a reusable, app-agnostic native UI overlay SDK for iOS and Android: configurable dialog and toast renderers, predictable application-window layering, native interaction and lifecycle, and measured performance. Keep existing exports and default behavior compatible. No application migration, adapters for business logic, app-specific themes/assets/fonts, customer configuration, deployment or application repositories. Web: preserve existing behavior; new native-overlay parity is out of scope. No arbitrary JSX, remote image loading, toast action buttons, or OS-wide overlay permission in this release.
@@ -43,3 +43,5 @@ Automate build/test gates; human verification is necessary when hardware or prod
 ## Authoritative documents
 [Architecture](ARCHITECTURE.md) · [API](API_CONTRACT.md) · [Theme](THEME_CONTRACT.md) · [Lifecycle](OVERLAY_LIFECYCLE.md) · [Performance](PERFORMANCE_REQUIREMENTS.md) · [Acceptance](ACCEPTANCE_CRITERIA.md) · [Compatibility](COMPATIBILITY_MATRIX.md) · [State](PROJECT_STATE.md) · [Decisions](DECISIONS.md).
 Follow [agent protocol](../AGENTS.md). Update state and evidence per part; planned work is not implemented functionality.
+
+Maintainer exception (2026-12-01): Part 02 development is authorized before Part 01 tests; G1 remains open and release criteria are unchanged. See ADR-017.

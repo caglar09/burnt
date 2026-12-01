@@ -80,6 +80,7 @@ android {
     versionCode 1
     versionName "0.1.0"
   }
+  sourceSets { test.resources.srcDir '../src/v2/__fixtures__' }
   lintOptions {
     abortOnError false
   }
@@ -90,6 +91,8 @@ repositories {
 }
 
 dependencies {
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.json:json:20240303'
   implementation project(':expo-modules-core')
   implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:${getKotlinVersion()}"
 }

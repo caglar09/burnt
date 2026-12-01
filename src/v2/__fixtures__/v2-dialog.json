@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 2,
+  "kind": "dialog",
+  "id": "fixture-dialog",
+  "instanceId": "instance-1",
+  "options": {
+    "dismissOnBack": true,
+    "dismissOnBackdrop": false,
+    "queuePolicy": "enqueue",
+    "lifecycle": "dismiss",
+    "message": "Fixture",
+    "actions": [
+      {
+        "id": "cancel",
+        "title": "Cancel",
+        "style": "cancel",
+        "role": "cancel",
+        "appearance": "cancel",
+        "disabled": false,
+        "loading": false,
+        "validatesFields": false
+      },
+      {
+        "id": "ok",
+        "title": "OK",
+        "style": "warning",
+        "role": "default",
+        "appearance": "warning",
+        "disabled": false,
+        "loading": false,
+        "validatesFields": true
+      }
+    ],
+    "fields": [
+      {
+        "id": "value",
+        "type": "text",
+        "value": "A",
+        "maxLength": 2,
+        "required": false
+      }
+    ]
+  },
+  "theme": {
+    "surface": {
+      "backgroundColor": "#FFFFFF",
+      "cornerRadius": 24,
+      "padding": 20,
+      "width": "90%",
+      "maxWidth": 440,
+      "maxHeight": "90%",
+      "borderColor": null,
+      "borderWidth": 0
+    },
+    "backdrop": {
+      "color": "#000000",
+      "opacity": 0.4
+    },
+    "layout": {
+      "variant": "leading",
+      "spacing": 12,
+      "scrollable": true,
+      "alignment": "center"
+    },
+    "icon": {
+      "descriptor": {
+        "type": "sfSymbol",
+        "name": "checkmark.circle",
+        "fallback": {
+          "type": "asset",
+          "android": "ic_check"
+        }
+      },
+      "placement": "top",
+      "size": 32,
+      "opacity": 1
+    },
+    "header": {
+      "separator": {
+        "visible": false,
+        "color": "#D1D5DB",
+        "width": 1
+      },
+      "spacing": 8
+    },
+    "typography": {
+      "title": {
+        "fontSize": 20,
+        "fontWeight": "600",
+        "color": "#111827",
+        "alignment": "center"
+      },
+      "message": {
+        "fontSize": 16,
+        "color": "#374151",
+        "alignment": "center"
+      },
+      "action": {
+        "fontSize": 16,
+        "fontWeight": "600",
+        "color": "#2563EB"
+      },
+      "field": {
+        "fontSize": 16,
+        "color": "#111827"
+      },
+      "placeholder": {
+        "color": "#6B7280"
+      },
+      "error": {
+        "color": "#B91C1C",
+        "fontSize": 14
+      }
+    },
+    "actions": {
+      "layout": "auto",
+      "gap": 8,
+      "minHeight": 48,
+      "radius": 10,
+      "wrap": true,
+      "appearances": {
+        "default": {
+          "backgroundColor": "#2563EB",
+          "text": {
+            "color": "#FFFFFF"
+          }
+        },
+        "cancel": {
+          "backgroundColor": "#F3F4F6",
+          "text": {
+            "color": "#111827"
+          }
+        },
+        "destructive": {
+          "backgroundColor": "#B91C1C",
+          "text": {
+            "color": "#FFFFFF"
+          }
+        },
+        "warning": {
+          "backgroundColor": "#92400E",
+          "text": {
+            "color": "#FFFFFF"
+          }
+        }
+      }
+    },
+    "fields": {
+      "backgroundColor": "#FFFFFF",
+      "borderColor": "#D1D5DB",
+      "borderWidth": 1,
+      "cornerRadius": 8,
+      "minHeight": 48,
+      "textareaHeight": 112,
+      "padding": 12
+    },
+    "animation": {
+      "duration": 180,
+      "transition": "fade",
+      "reduceMotion": "system"
+    }
+  }
+}

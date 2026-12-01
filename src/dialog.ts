@@ -1,4 +1,6 @@
 import BurntModule from "./BurntModule";
+import { showDialog, getCapabilities, dismissAllCustomDialogs } from "./v2/overlay";
+import type { DialogOptionsV2, OverlayDialogResult, ConfirmOptionsV2, PromptOptionsV2 } from "./v2/api.types";
 import type {
   ConfirmOptions,
   DialogOptions,
@@ -23,16 +25,31 @@ function validate(options: DialogOptions): void {
   }
 }
 
-export function dialog(options: DialogOptions): Promise<DialogResult> {
-  validate(options);
+function usesV2(options: DialogOptions | DialogOptionsV2): boolean {
+  const o=options as DialogOptionsV2;
+  return o.themeId!==undefined || o.theme!==undefined || o.id!==undefined || o.lifecycle!==undefined ||
+    o.testID!==undefined || o.accessibilityLabel!==undefined || typeof o.icon==="object" ||
+    ((o.title==null || !o.title.trim()) && typeof o.message==="string" && !!o.message.trim()) ||
+    !!o.actions?.some(a=>a.role!==undefined||a.appearance!==undefined||a.style==="warning"||a.disabled!==undefined||a.loading!==undefined||a.validatesFields!==undefined||a.testID!==undefined||a.accessibilityLabel!==undefined) ||
+    !!o.fields?.some(f=>f.label!==undefined||f.keyboardType!==undefined||f.autoCapitalize!==undefined||f.validationMessage!==undefined||f.testID!==undefined||f.accessibilityLabel!==undefined);
+}
+export function dialog(options: DialogOptions): Promise<DialogResult>;
+export function dialog(options: DialogOptionsV2): Promise<OverlayDialogResult>;
+export function dialog(options: DialogOptions | DialogOptionsV2): Promise<OverlayDialogResult> {
+  if(usesV2(options)) {
+    try {return showDialog(options as DialogOptionsV2).result;}
+    catch(error) {return Promise.reject(error);}
+  }
+  const legacy = options as DialogOptions;
+  validate(legacy);
   return BurntModule.dialogAsync({
     icon: "none",
     dismissOnBackdrop: false,
     dismissOnBack: true,
     queuePolicy: "enqueue",
-    ...options,
-    actions: options.actions.map((action) => ({ style: "default", ...action })),
-    fields: (options.fields ?? []).map((field) => ({
+    ...legacy,
+    actions: legacy.actions.map((action) => ({ style: "default", ...action })),
+    fields: (legacy.fields ?? []).map((field) => ({
       value: "",
       required: false,
       ...field,
@@ -41,15 +58,27 @@ export function dialog(options: DialogOptions): Promise<DialogResult> {
 }
 
 export function dismissAllDialogs(): Promise<void> {
+  const capabilities=getCapabilities();
+  if(capabilities.dialogHandles && capabilities.dialogTheming) return dismissAllCustomDialogs();
   return BurntModule.dismissAllDialogsAsync();
 }
 
-export async function confirm(options: ConfirmOptions): Promise<boolean> {
+function v2Selection(options: ConfirmOptions | ConfirmOptionsV2) {
+  const {themeId,theme,id,testID,accessibilityLabel,lifecycle}=options as ConfirmOptionsV2;
+  return {
+    ...(themeId!==undefined?{themeId}:{}),...(theme!==undefined?{theme}:{}),
+    ...(id!==undefined?{id}:{}),...(testID!==undefined?{testID}:{}),
+    ...(accessibilityLabel!==undefined?{accessibilityLabel}:{}),...(lifecycle!==undefined?{lifecycle}:{}),
+  };
+}
+
+export async function confirm(options: ConfirmOptions | ConfirmOptionsV2): Promise<boolean> {
   const result = await dialog({
     title: options.title,
     message: options.message,
     icon: options.icon ?? (options.destructive ? "warning" : "info"),
     queuePolicy: options.queuePolicy,
+    ...v2Selection(options),
     actions: [
       { id: "cancel", title: options.cancelText ?? "Cancel", style: "cancel" },
       {
@@ -62,12 +91,13 @@ export async function confirm(options: ConfirmOptions): Promise<boolean> {
   return result.status === "action" && result.actionId === "confirm";
 }
 
-export async function prompt(options: PromptOptions): Promise<string | null> {
+export async function prompt(options: PromptOptions | PromptOptionsV2): Promise<string | null> {
   const result = await dialog({
     title: options.title,
     message: options.message,
     icon: options.icon ?? "none",
     queuePolicy: options.queuePolicy,
+    ...v2Selection(options),
     fields: [{
       id: "value",
       type: options.multiline ? "textarea" : "text",

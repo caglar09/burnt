@@ -47,3 +47,36 @@ Case ID | part | commit | host and OS | debug/release | command or steps | expec
 | P01 legacy/web | NOT RUN | No rendering intentionally changed; test results required. |
 
 G1 remains BLOCKED. No acceptance checkbox is marked complete based on source inspection alone.
+
+## Part 02 evidence
+| Case | Status | Evidence |
+|---|---|---|
+| P02 maintainer dependency exception | RECORDED | Part 01 tests deferred by maintainer; no G1 PASS or waiver. |
+| P02 theme registry/descriptor/handles | CANDIDATE IMPLEMENTED | src/v2 and typed exports; tests authored. |
+| P02 native capability | CANDIDATE IMPLEMENTED | Both modules report API 1/schema 2/custom flags false; no native build claim. |
+| P02 JS/unit/type/package | NOT RUN | Candidate workflow and commands in PART_02_VERIFICATION.md. |
+| P02 shared Swift/Kotlin envelope | NOT RUN | Native parser fixtures and test commands supplied. |
+| P02 renderer/native resource resolution | DEFERRED | Parts 03–05; descriptors only. |
+| P02 legacy/web regression | NOT RUN | Legacy contract tests retained, run actual checks. |
+
+Part 02 contract review and actual results pending. No acceptance checkbox marked complete solely from authored source.
+
+### Actual CI evidence (78ad703f1888462017abb7829ce7528f8f697abd)
+| Case | Status | Evidence |
+|---|---|---|
+| P02 Kotlin/JVM envelope fixture | PASS | [Job](https://github.com/caglar09/burnt/actions/runs/46658608109/job/142681725373), pinned JUnit/org.json; JVM-only. |
+| P02 frozen dependency install | FAIL | [Job](https://github.com/caglar09/burnt/actions/runs/46658608109/job/142681724830): lockfile update required. |
+| P02 package build/Jest | NOT RUN (skipped) | Frozen dependency install failed. |
+| P02 Swift envelope | QUEUED | No result at inspection. |
+| P02 independent TS smoke | PENDING | Added to v2-contract workflow; not equivalent to full package build. |
+
+### Subsequent observed CI
+| Case | Status | Evidence |
+|---|---|---|
+| P02 independent strict TS compile + Node smoke | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46658979023/job/142683022785), SHA 0a84b33; exact commands in verification doc. |
+| P02 Kotlin/JVM shared fixture | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46658979023/job/142683022935), SHA 0a84b33. |
+| P02 package build + Jest (non-frozen existing workflow) | PASS | [job](https://github.com/caglar09/burnt/actions/runs/46658718145/job/142682114463), PR merge SHA 76aa818, 4 suites / 25 tests. Not reproducible-install evidence. |
+| P02 frozen install | FAIL | [job](https://github.com/caglar09/burnt/actions/runs/46658979023/job/142683022292); lockfile still needs Part 01 correction. |
+| P02 Swift fixture | QUEUED | [job](https://github.com/caglar09/burnt/actions/runs/46658979023/job/142683022667); no PASS claimed. |
+
+No native app, UI, resource resolution, or web runtime PASS inferred from these checks. G1 is open; contract review pending.
