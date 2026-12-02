@@ -1,0 +1,44 @@
+appId: com.burntbare
+---
+- launchApp
+- extendedWaitUntil:
+    visible: ".*Behavior Lab.*"
+    timeout: 30000
+- tapOn: ".*Theme Lab.*"
+# long content
+- scrollUntilVisible:
+    element:
+      text: ".*Long content.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: ".*Long content.*"
+- assertVisible: "Long content"
+- takeScreenshot: qa-artifacts/android/theme-long-01-open
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+- assertVisible: ".*END OF CONTENT.*"
+- assertVisible: "Cancel"
+- takeScreenshot: qa-artifacts/android/theme-long-02-scrolled
+- tapOn: "Cancel"
+# 12 fields
+- scrollUntilVisible:
+    element:
+      text: ".*12 fields / long form.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: ".*12 fields / long form.*"
+- assertVisible: "Long form — 12 fields"
+- repeat:
+    times: 6
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+- assertVisible: ".*Field 12 / 12.*"
+- assertVisible: "Cancel"
+- takeScreenshot: qa-artifacts/android/theme-longform-last
+- tapOn: "Cancel"

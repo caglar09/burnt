@@ -1,0 +1,31 @@
+appId: org.reactjs.native.example.BurntBare
+---
+- launchApp
+- extendedWaitUntil:
+    visible: ".*Behavior Lab.*"
+    timeout: 30000
+- tapOn: ".*Theme Lab.*"
+- scrollUntilVisible:
+    element:
+      text: ".*8 actions / constrained height fallback.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: ".*8 actions / constrained height fallback.*"
+- extendedWaitUntil:
+    visible: ".*Cancel.*"
+    timeout: 15000
+- takeScreenshot: qa-artifacts/ios/theme-8actions-open
+- repeat:
+    times: 6
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+- assertVisible: ".*Action 7.*"
+- takeScreenshot: qa-artifacts/ios/theme-8actions-scrolled
+- scrollUntilVisible:
+    element:
+      text: "Cancel"
+    direction: UP
+    timeout: 20000
+- tapOn: "Cancel"

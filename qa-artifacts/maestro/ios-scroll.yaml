@@ -1,0 +1,28 @@
+appId: org.reactjs.native.example.BurntBare
+---
+- launchApp
+- extendedWaitUntil:
+    visible: ".*Behavior Lab.*"
+    timeout: 30000
+- tapOn: ".*Theme Lab.*"
+- scrollUntilVisible:
+    element:
+      text: ".*Long content.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: ".*Long content.*"
+- assertVisible: "Long content"
+- takeScreenshot: qa-artifacts/ios/theme-long-01-open
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+- takeScreenshot: qa-artifacts/ios/theme-long-02-scrolled
+- assertVisible: ".*END OF CONTENT.*"
+- assertVisible: "Continue"
+- tapOn: "Continue"
