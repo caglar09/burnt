@@ -62,10 +62,11 @@ internal class CustomToastV2(private val activity:Activity,private var d:Overlay
     removeAllViews()
     val icon=s.icon(activity,d.options,s.group(d.theme,"icon"))
     if(icon!=null){
+      OverlayAccessibilityV2.assign(icon,OverlayAccessibilityV2.element(d.options,"icon"))
       val n=s.dp(activity,s.number((d.options.optJSONObject("icon")?:s.group(s.group(d.theme,"icon"),"descriptor")).opt("size")?:s.group(d.theme,"icon").opt("size"),24.0,1.0,512.0))
       addView(icon,LayoutParams(n,n).apply{marginEnd=s.dp(activity,8.0)})
     }
-    val texts=LinearLayout(activity).apply{orientation=VERTICAL}
+    val texts=LinearLayout(activity).apply{orientation=VERTICAL;OverlayAccessibilityV2.assign(this,OverlayAccessibilityV2.element(d.options,"content"))}
     val typo=s.group(d.theme,"typography")
     val maxLines=s.number(typo.opt("maxLines"),3.0,1.0,100.0).toInt()
     val wrap=typo.optBoolean("wrap",true)
@@ -77,11 +78,13 @@ internal class CustomToastV2(private val activity:Activity,private var d:Overlay
       label.maxLines=if(!wrap)1 else if(count==0)maxLines else minOf(count,maxLines)
       label.ellipsize=if(s.text(typo,"truncation")=="clip")null else TextUtils.TruncateAt.END
       label.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+      OverlayAccessibilityV2.assign(label,OverlayAccessibilityV2.element(d.options,key))
       texts.addView(label,LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT).apply{if(key=="message")topMargin=s.dp(activity,3.0)})
     }
     addView(texts,LayoutParams(if(pill)ViewGroup.LayoutParams.WRAP_CONTENT else 0,ViewGroup.LayoutParams.WRAP_CONTENT,if(pill)0f else 1f))
     contentDescription=s.text(d.options,"accessibilityLabel")?:listOfNotNull(s.text(d.options,"title"),s.text(d.options,"message")).joinToString(", ")
-    tag=s.text(d.options,"testID")
+    OverlayAccessibilityV2.assign(this,s.text(d.options,"testID"))
+    if(d.options.optJSONObject("testIDs")?.length()!=null && d.options.optJSONObject("testIDs")!!.length()>0 && !tap)contentDescription=s.text(d.options,"accessibilityLabel")
     requestLayout()
   }
   fun update(value:OverlayDescriptorV2,playHaptic:Boolean){d=value;render();if(playHaptic)haptic()}

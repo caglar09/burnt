@@ -87,7 +87,14 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
     val request=toast.updateDuration(id,instanceId,duration(patch),now) ?: run { schedule(); return "ERR_HOST_UNAVAILABLE" }
     val old=descriptors[request.instanceId] ?: run { schedule(); return "ERR_HOST_UNAVAILABLE" }
     val options=JSONObject(old.options.toString())
-    patch.keys().forEach { options.put(it,patch.get(it)) }
+    patch.keys().forEach { key ->
+      if(key=="testIDs"){
+        val ids=JSONObject(options.optJSONObject(key)?.toString()?:"{}")
+        val incoming=patch.getJSONObject(key)
+        incoming.keys().forEach{ids.put(it,incoming.get(it))}
+        options.put(key,ids)
+      }else options.put(key,patch.get(key))
+    }
     val updated=old.copy(options=options)
     descriptors[request.instanceId]=updated
     if(toast.active?.instanceId==request.instanceId)bannerText?.update(updated,request.shown&&patch.has("haptic"))

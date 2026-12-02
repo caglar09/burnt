@@ -2,7 +2,7 @@ import Foundation
 import CoreFoundation
 
 enum ToastValidationV2 {
-  private static let patchKeys:Set<String>=["title","message","duration","icon","haptic","testID","accessibilityLabel"]
+  private static let patchKeys:Set<String>=["title","message","duration","icon","haptic","testID","testIDs","accessibilityLabel"]
   private static func duration(_ value:Any?)->Bool{
     guard let n=value as? NSNumber,CFGetTypeID(n) != CFBooleanGetTypeID() else{return false}
     return n.doubleValue.isFinite && (0...60).contains(n.doubleValue)
@@ -41,6 +41,7 @@ enum ToastValidationV2 {
       case "duration":if !duration(v){return false}
       case "icon":if !validIcon(v){return false}
       case "haptic":if !["none","success","warning","error"].contains(v as? String ?? ""){return false}
+      case "testIDs":guard let ids=v as? [String:Any],Set(ids.keys).isSubset(of:["title","message","icon","content"]),ids.values.allSatisfy({DialogValidationV2.validString($0,max:256,nonblank:true)}) else{return false}
       case "testID":if !DialogValidationV2.validString(v,max:256,nonblank:true){return false}
       case "accessibilityLabel":if !DialogValidationV2.validString(v,max:2048){return false}
       default:return false
