@@ -15,14 +15,13 @@ import expo.modules.burnt.overlay.OverlayCoordinator
 class BurntModule : Module() {
   private val coordinator = OverlayCoordinator()
   private val main = Handler(Looper.getMainLooper())
-  @Volatile private var probeDestroyed = false
+  @Volatile private var destroyed = false
   private var coordinatorV2: OverlayCoordinatorV2? = null
-  private fun probeCoordinator(): OverlayCoordinatorV2 {
+  private fun overlayCoordinator(): OverlayCoordinatorV2 {
     coordinatorV2?.let { return it }
     val next = OverlayCoordinatorV2 { kind, event ->
-      if(!probeDestroyed) {
+      if(!destroyed) {
         sendEvent(if(kind=="dialog")"onDialogEvent" else "onToastEvent",toBundle(event))
-        sendEvent("onCoordinatorProbeEvent",toBundle((event - "result") + ("kind" to kind)))
       }
     }
     coordinatorV2 = next
@@ -39,13 +38,8 @@ class BurntModule : Module() {
       }
     }
   }
-  private fun kind(value: String) = when(value) {
-    "dialog" -> OverlayLaneV2.Kind.dialog
-    "toast" -> OverlayLaneV2.Kind.toast
-    else -> null
-  }
   private fun settle(promise: Promise, code: String?) {
-    if(code == null) promise.resolve(null) else promise.reject(code, "Coordinator probe rejected.", null)
+    if(code == null) promise.resolve(null) else promise.reject(code, "Overlay request rejected.", null)
   }
 
   private fun capabilityDescriptor(): Map<String, Any> = mapOf(
@@ -56,40 +50,16 @@ class BurntModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("Burnt")
-    Events("onCoordinatorProbeEvent","onDialogEvent","onToastEvent")
+    Events("onDialogEvent","onToastEvent")
 
-    // Internal integration-fixture bridge; public v2 capability flags stay false.
-    AsyncFunction("coordinatorProbeShow") { json: String, promise: Promise ->
-      main.post { if(probeDestroyed) settle(promise,"ERR_HOST_UNAVAILABLE") else if(coordinator.isBusy && runCatching{OverlayDescriptorV2.decode(json).kind}.getOrNull()==OverlayDescriptorV2.Kind.dialog)settle(promise,"ERR_DIALOG_ACTIVE") else settle(promise, probeCoordinator().show(appContext.currentActivity, json)) }
-    }
-    AsyncFunction("coordinatorProbeDismiss") { lane: String, id: String, instanceId: String?, promise: Promise ->
-      main.post {
-        val kind = kind(lane)
-        if(kind == null) settle(promise,"ERR_INVALID_OPTIONS")
-        else { coordinatorV2?.dismiss(kind,id,instanceId); settle(promise,null) }
-      }
-    }
-    AsyncFunction("coordinatorProbeDismissAll") { lane: String, promise: Promise ->
-      main.post {
-        val kind = kind(lane)
-        if(kind == null) settle(promise,"ERR_INVALID_OPTIONS")
-        else { coordinatorV2?.dismissAll(kind); settle(promise,null) }
-      }
-    }
-    AsyncFunction("coordinatorProbeUpdateToast") { id: String, instanceId: String?, json: String, promise: Promise ->
-      main.post {
-        val current = coordinatorV2
-        settle(promise, if(current == null) "ERR_HOST_UNAVAILABLE" else current.updateToast(id,instanceId,json))
-      }
-    }
-    OnDestroy { probeDestroyed = true; main.post { coordinatorV2?.dispose(); coordinatorV2 = null;coordinator.dispose() } }
+    OnDestroy { destroyed = true; main.post { coordinatorV2?.dispose(); coordinatorV2 = null;coordinator.dispose() } }
 
 
     AsyncFunction("showDialogV2") { json: String, promise: Promise ->
       main.post {
-        if(probeDestroyed)settle(promise,"ERR_HOST_UNAVAILABLE")
+        if(destroyed)settle(promise,"ERR_HOST_UNAVAILABLE")
         else if(coordinator.isBusy)settle(promise,"ERR_DIALOG_ACTIVE")
-        else settle(promise,probeCoordinator().show(appContext.currentActivity,json,OverlayDescriptorV2.Kind.dialog))
+        else settle(promise,overlayCoordinator().show(appContext.currentActivity,json,OverlayDescriptorV2.Kind.dialog))
       }
     }
     AsyncFunction("dismissDialogV2") { id:String,instanceId:String?,promise:Promise ->
@@ -100,7 +70,7 @@ class BurntModule : Module() {
     }
 
     AsyncFunction("showToastV2") { json:String,promise:Promise ->
-      main.post { if(probeDestroyed)settle(promise,"ERR_HOST_UNAVAILABLE") else settle(promise,probeCoordinator().show(appContext.currentActivity,json,OverlayDescriptorV2.Kind.toast)) }
+      main.post { if(destroyed)settle(promise,"ERR_HOST_UNAVAILABLE") else settle(promise,overlayCoordinator().show(appContext.currentActivity,json,OverlayDescriptorV2.Kind.toast)) }
     }
     AsyncFunction("dismissToastV2") { id:String,instanceId:String?,promise:Promise ->
       main.post { coordinatorV2?.dismiss(OverlayLaneV2.Kind.toast,id,instanceId);settle(promise,null) }
@@ -121,7 +91,7 @@ class BurntModule : Module() {
       if (activity == null) {
         promise.resolve(mapOf("status" to "dismissed", "reason" to "lifecycle"))
       } else {
-        activity.runOnUiThread { if(probeDestroyed)settle(promise,"ERR_HOST_UNAVAILABLE") else if(coordinatorV2?.hasDialog==true)settle(promise,"ERR_DIALOG_ACTIVE") else coordinator.enqueue(activity, options, promise) }
+        activity.runOnUiThread { if(destroyed)settle(promise,"ERR_HOST_UNAVAILABLE") else if(coordinatorV2?.hasDialog==true)settle(promise,"ERR_DIALOG_ACTIVE") else coordinator.enqueue(activity, options, promise) }
       }
     }
 

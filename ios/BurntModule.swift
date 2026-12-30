@@ -213,14 +213,11 @@ public class BurntModule: Module {
   private var isDestroyed:Bool{lifetimeLock.lock();defer{lifetimeLock.unlock()};return destroyed}
   private let legacyCoordinator=OverlayCoordinator()
   private var coordinatorV2: OverlayCoordinatorV2?
-  private func probeCoordinator() -> OverlayCoordinatorV2 {
+  private func overlayCoordinator() -> OverlayCoordinatorV2 {
     if let existing = coordinatorV2 { return existing }
     let new = OverlayCoordinatorV2 { [weak self] kind, event in
       guard let self=self,!self.isDestroyed else{return}
       self.sendEvent(kind == "dialog" ? "onDialogEvent" : "onToastEvent",event)
-      // Probe history never includes prompt values.
-      var meta = event; meta.removeValue(forKey: "result")
-      self.sendEvent("onCoordinatorProbeEvent", meta.merging(["kind": kind]) { _, next in next })
     }
     coordinatorV2 = new
     return new
@@ -236,31 +233,8 @@ public class BurntModule: Module {
 
   public func definition() -> ModuleDefinition {
     Name("Burnt")
-    Events("onCoordinatorProbeEvent", "onDialogEvent", "onToastEvent")
+    Events("onDialogEvent", "onToastEvent")
 
-    // Internal integration-fixture bridge; not public v2 rendering API.
-    AsyncFunction("coordinatorProbeShow") { (json: String, promise: Promise) in
-      guard !self.isDestroyed else{promise.reject("ERR_HOST_UNAVAILABLE","Runtime destroyed.");return}
-      if self.legacyCoordinator.isBusy, (try? OverlayDescriptorV2.decode(json))?.kind == .dialog { promise.reject("ERR_DIALOG_ACTIVE", "Legacy dialog is active."); return }
-      if let code = self.probeCoordinator().show(json) { promise.reject(code, "Coordinator probe rejected.") }
-      else { promise.resolve(nil) }
-    }.runOnQueue(.main)
-    AsyncFunction("coordinatorProbeDismiss") { (kind: String, id: String, instanceId: String?, promise: Promise) in
-      guard kind == "dialog" || kind == "toast" else { promise.reject("ERR_INVALID_OPTIONS", "Invalid lane."); return }
-      self.coordinatorV2?.dismiss(kind == "dialog" ? .dialog : .toast, id: id, instanceId: instanceId)
-      promise.resolve(nil)
-    }.runOnQueue(.main)
-    AsyncFunction("coordinatorProbeDismissAll") { (kind: String, promise: Promise) in
-      guard kind == "dialog" || kind == "toast" else { promise.reject("ERR_INVALID_OPTIONS", "Invalid lane."); return }
-      self.coordinatorV2?.dismissAll(kind == "dialog" ? .dialog : .toast)
-      promise.resolve(nil)
-    }.runOnQueue(.main)
-    AsyncFunction("coordinatorProbeUpdateToast") { (id: String, instanceId: String?, json: String, promise: Promise) in
-      if let coordinator = self.coordinatorV2 {
-        if let code = coordinator.updateToast(id: id, instanceId: instanceId, json: json) { promise.reject(code, "Coordinator probe update rejected.") }
-        else { promise.resolve(nil) }
-      } else { promise.reject("ERR_HOST_UNAVAILABLE", "No active probe.") }
-    }.runOnQueue(.main)
     OnDestroy {
       self.lifetimeLock.lock();self.destroyed=true;self.lifetimeLock.unlock()
       let cleanup={self.coordinatorV2?.dispose();self.coordinatorV2=nil;self.legacyCoordinator.dispose()}
@@ -271,7 +245,7 @@ public class BurntModule: Module {
     AsyncFunction("showDialogV2") { (json: String, promise: Promise) in
       guard !self.isDestroyed else{promise.reject("ERR_HOST_UNAVAILABLE","Runtime destroyed.");return}
       if self.legacyCoordinator.isBusy { promise.reject("ERR_DIALOG_ACTIVE", "Legacy dialog is active."); return }
-      if let code = self.probeCoordinator().show(json, expected: .dialog) { promise.reject(code, "Dialog request rejected.") }
+      if let code = self.overlayCoordinator().show(json, expected: .dialog) { promise.reject(code, "Dialog request rejected.") }
       else { promise.resolve(nil) }
     }.runOnQueue(.main)
     AsyncFunction("dismissDialogV2") { (id: String, instanceId: String?, promise: Promise) in
@@ -284,7 +258,7 @@ public class BurntModule: Module {
 
     AsyncFunction("showToastV2") { (json:String,promise:Promise) in
       guard !self.isDestroyed else{promise.reject("ERR_HOST_UNAVAILABLE","Runtime destroyed.");return}
-      if let code=self.probeCoordinator().show(json,expected:.toast){promise.reject(code,"Toast request rejected.")}
+      if let code=self.overlayCoordinator().show(json,expected:.toast){promise.reject(code,"Toast request rejected.")}
       else{promise.resolve(nil)}
     }.runOnQueue(.main)
     AsyncFunction("dismissToastV2") { (id:String,instanceId:String?,promise:Promise) in

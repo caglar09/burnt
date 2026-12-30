@@ -331,7 +331,7 @@ iOS uses UIKit windows, with an AppDelegate-window fallback for eligible non-sce
 | Dialog `replace` | Replace active dialog; preserve pending requests |
 | Dialog `reject` | Reject a new request while a dialog is active with `ERR_DIALOG_ACTIVE` |
 | Pending limits | 16 dialogs / 8 toasts, plus the active instance |
-| Ephemeral toast queue TTL | 5 seconds while pending |
+| Ephemeral toast queue TTL | 15 seconds while pending |
 | JS in-flight limit | 64 per kind, per runtime |
 
 ### Background / resume

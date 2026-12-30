@@ -31,6 +31,8 @@ final class OverlayLaneV2 {
   private(set) var active: Request?
   private(set) var pending: [Request] = []
   private(set) var backgrounded = false
+  // Longer than one default toast (5s + entrance), so a queued one still gets its turn.
+  private static let toastQueueTtl: TimeInterval = 15
   private var limit: Int { kind == .dialog ? 16 : 8 }
   var isEmpty: Bool { active == nil && pending.isEmpty }
   init(_ kind: Kind) { self.kind = kind }
@@ -172,7 +174,7 @@ final class OverlayLaneV2 {
   }
   func tick(now: TimeInterval) -> [Effect] {
     let expired = pending.filter { item in
-      (kind == .toast && item.duration > 0 && now - item.enqueuedAt >= 5)
+      (kind == .toast && item.duration > 0 && now - item.enqueuedAt >= Self.toastQueueTtl)
       || (item.suspendedAt.map { now - $0 >= 300 } ?? false)
     }
     pending.removeAll { item in expired.contains { $0.instanceId == item.instanceId } }
@@ -188,7 +190,7 @@ final class OverlayLaneV2 {
   }
   var nextDeadline: TimeInterval? {
     let age = ([active?.suspendedAt].compactMap { $0 } + pending.compactMap { $0.suspendedAt }).map { $0 + 300 }
-    let ttl = kind == .toast ? pending.filter { $0.duration > 0 }.map { $0.enqueuedAt + 5 } : []
+    let ttl = kind == .toast ? pending.filter { $0.duration > 0 }.map { $0.enqueuedAt + Self.toastQueueTtl } : []
     return ([active?.deadline].compactMap { $0 } + age + ttl).min()
   }
 }

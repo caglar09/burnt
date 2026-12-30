@@ -25,6 +25,8 @@ internal class OverlayLaneV2(val kind: Kind) {
   val isEmpty get() = active == null && queue.isEmpty()
   var backgrounded = false
     private set
+  // Longer than one default toast (5s + entrance), so a queued one still gets its turn.
+  private val toastQueueTtl = 15.0
   private val limit get() = if (kind == Kind.dialog) 16 else 8
 
   private fun event(request: Request, state: String, extra: Map<String, Any> = emptyMap()): Effect.Event {
@@ -148,7 +150,7 @@ internal class OverlayLaneV2(val kind: Kind) {
     return effects
   }
   fun tick(now: Double): List<Effect> {
-    val expired=queue.filter{(kind==Kind.toast&&it.duration>0&&now-it.enqueuedAt>=5)||(it.suspendedAt?.let{at->now-at>=300}==true)}
+    val expired=queue.filter{(kind==Kind.toast&&it.duration>0&&now-it.enqueuedAt>=toastQueueTtl)||(it.suspendedAt?.let{at->now-at>=300}==true)}
     queue.removeAll(expired.toSet())
     val effects=expired.flatMap{terminal(it,"expired",false)}.toMutableList()
     val current=active
@@ -160,7 +162,7 @@ internal class OverlayLaneV2(val kind: Kind) {
   }
   val nextDeadline:Double? get(){
     val ages=(listOfNotNull(active?.suspendedAt)+queue.mapNotNull{it.suspendedAt}).map{it+300}
-    val ttl=if(kind==Kind.toast)queue.filter{it.duration>0}.map{it.enqueuedAt+5}else emptyList()
+    val ttl=if(kind==Kind.toast)queue.filter{it.duration>0}.map{it.enqueuedAt+toastQueueTtl}else emptyList()
     return (listOfNotNull(active?.deadline)+ages+ttl).minOrNull()
   }
 }

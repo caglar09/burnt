@@ -36,6 +36,11 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
   private var decorBanner: View? = null
   private var bannerText: CustomToastV2? = null
   private var disposed = false
+  private var observedDecor: View? = null
+  // Activities that handle rotation/resizing themselves keep the same banner window.
+  private val hostLayout = View.OnLayoutChangeListener { view,left,_,right,_,oldLeft,_,oldRight,_ ->
+    if(right-left!=oldRight-oldLeft) view.post { relayoutToast() }
+  }
   private var backgrounded=false
   private var lifecycleEpoch=0L
   private var dialogEpoch=0L
@@ -153,10 +158,8 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
     val epoch=++toastEpoch
     val banner=CustomToastV2(host,d){reason->if(matches(OverlayLaneV2.Kind.toast,request.instanceId,epoch))finish(OverlayLaneV2.Kind.toast,request.instanceId,reason)}
     bannerText=banner
-    val insets=if(android.os.Build.VERSION.SDK_INT>=23)host.window.decorView.rootWindowInsets else null
-    val offset=banner.safeOffset+(if(banner.bottom)insets?.systemWindowInsetBottom else insets?.systemWindowInsetTop).let{it?:0}
-    val available=(host.window.decorView.width.takeIf{it>0}?:host.resources.displayMetrics.widthPixels)-dp(host,16)
-    val width=banner.width(available.coerceAtLeast(1))
+    val (width,offset)=toastPlacement(host,banner)
+    observedDecor=host.window.decorView.also{it.addOnLayoutChangeListener(hostLayout)}
     val gravity=(if(banner.bottom)Gravity.BOTTOM else Gravity.TOP) or Gravity.CENTER_HORIZONTAL
     if(below(d)&&dialogWindow!=null){
       // Public fallback may be occluded by unrelated RN Modal windows.
@@ -193,6 +196,28 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
       })throw IllegalStateException("Unable to attach toast")
     }
   }
+  private fun toastPlacement(host:Activity,banner:CustomToastV2):Pair<Int,Int> {
+    val insets=if(android.os.Build.VERSION.SDK_INT>=23)host.window.decorView.rootWindowInsets else null
+    val offset=banner.safeOffset+(if(banner.bottom)insets?.systemWindowInsetBottom else insets?.systemWindowInsetTop).let{it?:0}
+    val available=(host.window.decorView.width.takeIf{it>0}?:host.resources.displayMetrics.widthPixels)-dp(host,16)
+    return banner.width(available.coerceAtLeast(1)) to offset
+  }
+  private fun relayoutToast() {
+    val host=owner.get() ?: return
+    val banner=bannerText ?: return
+    if(disposed||backgrounded||!valid(host))return
+    val (width,offset)=toastPlacement(host,banner)
+    toastWindow?.window?.let { w ->
+      w.attributes=w.attributes.apply{y=offset}
+      w.setLayout(width,WindowManager.LayoutParams.WRAP_CONTENT)
+    }
+    (decorBanner?.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+      params.width=width
+      if(banner.bottom)params.bottomMargin=offset else params.topMargin=offset
+      decorBanner?.layoutParams=params
+    }
+    banner.requestLayout()
+  }
   private fun refreshToastLayer() {
     if(disposed||backgrounded||bannerText==null) return
     val request=toast.active ?: return
@@ -209,6 +234,7 @@ internal class OverlayCoordinatorV2(private val emit: (String, Map<String, Any>)
     w?.setOnCancelListener(null); w?.setOnDismissListener(null); w?.dismiss()
   }
   private fun removeToast() {
+    observedDecor?.removeOnLayoutChangeListener(hostLayout);observedDecor=null
     toastEpoch++;cancelWatchdog(OverlayLaneV2.Kind.toast);bannerText?.invalidatePresentation()
     val w=toastWindow; toastWindow=null
     w?.setOnDismissListener(null); w?.dismiss()

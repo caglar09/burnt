@@ -1,7 +1,7 @@
 import type { DialogIcon, DialogQueuePolicy, DialogActionStyle } from "../dialog.types";
 import type { BurntIcon, DeepReadonly, ThemeByKind, ThemeKind, ThemeSelection } from "./theme.types";
 export const SCHEMA_VERSION = 2 as const;
-export const OVERLAY_LIMITS = Object.freeze({dialogPending:16,toastPending:8,toastQueueTtlMs:5000,toastMaxDurationSeconds:60,toastDefaultDurationSeconds:5,maxInFlightPerKind:64,maxResumeAgeMs:300000});
+export const OVERLAY_LIMITS = Object.freeze({dialogPending:16,toastPending:8,toastQueueTtlMs:15000,toastMaxDurationSeconds:60,toastDefaultDurationSeconds:5,maxInFlightPerKind:64,maxResumeAgeMs:300000});
 export type Capabilities = {
   nativeAvailable: boolean; apiVersion: number | null; schemaVersion: number | null;
   dialogTheming: boolean; dialogHandles: boolean; toastBanner: boolean;
