@@ -1,7 +1,7 @@
 name: Theme Lab resource checks
 on:
   push:
-    branches: [feat/part-07-theme-lab]
+    branches: [master]
     paths: ['example/resources/**','.github/workflows/theme-lab.yml']
   pull_request:
     paths: ['example/resources/**','.github/workflows/theme-lab.yml']

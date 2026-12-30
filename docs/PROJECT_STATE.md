@@ -15,7 +15,7 @@ Scope: Burnt library only. Part 01/02/03/04/05/06/07 implementation in progress;
 | 07 Theme Lab | IMPLEMENTED CANDIDATE / VERIFICATION PENDING | Modern fixture editor, typed builders, resources and guide; native builds open |
 | 08 Release | NOT STARTED | No modern release/performance evidence |
 
-Current focus: Part 07 on feat/part-07-theme-lab, stacked on Part 06 (PR #7). Maintainer authorized 06 then 07; G1/G2 remain open, no merge/release implied.
+Current focus: consolidated review of Parts 01–07 in PR #8 (base master), which replaces stacked PRs #2–#7. G1/G2 remain open; no merge/release implied. Local checks on 0f8aca8 (2026-12-30, Xcode 26.6): frozen yarn install, build, Jest 45/45, lab typecheck, iOS SDK typecheck of v2 hosts and Swift lane/admission/envelope tests PASS. Example app builds and device/runtime checks NOT RUN locally.
 
 ## Open issues / decisions
 - Select exact supported RN/Expo versions and bridge strategy after compatibility spike.

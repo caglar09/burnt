@@ -1,7 +1,7 @@
 name: Renderer v2 contract checks
 on:
   push:
-    branches: [feat/part-04-dialog-renderer, feat/part-05-toast-renderer, feat/part-07-theme-lab]
+    branches: [master]
     paths: ['ios/**','android/**','tests/renderers/**','.github/workflows/renderer-v2.yml']
   pull_request:
     paths: ['ios/**','android/**','tests/renderers/**','.github/workflows/renderer-v2.yml']

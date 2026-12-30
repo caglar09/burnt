@@ -1,7 +1,7 @@
 name: Burnt JS contract checks
 on:
   push:
-    branches: [master, feat/part-07-theme-lab]
+    branches: [master]
   pull_request:
 
 concurrency:
