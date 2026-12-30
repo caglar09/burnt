@@ -17,6 +17,7 @@ class OverlayCoordinator : Application.ActivityLifecycleCallbacks {
       promise.resolve(result)
     }
   }
+  val isBusy get() = current != null || queue.isNotEmpty()
   private var current: Request? = null
   private val queue = ArrayDeque<Request>()
   private var dialog: Dialog? = null
@@ -50,6 +51,8 @@ class OverlayCoordinator : Application.ActivityLifecycleCallbacks {
     } else queue.addLast(request)
     showNext()
   }
+
+  fun dispose(){current=null;queue.clear();dialog?.setOnCancelListener(null);dialog?.dismiss();dialog=null;cleanupIfIdle()}
 
   fun dismissAll(reason: String = "programmatic") {
     val queued = queue.toList()

@@ -103,7 +103,7 @@ export type BaseToastOptions = ToastT & {
   layout?: Layout;
 };
 
-export type CustomToastOptions = Omit<BaseToastOptions, "preset"> & {
+export type CustomToastOptions = Omit<BaseToastOptions, "preset" | "icon"> & {
   /**
    * Defaults to `done`.
    */

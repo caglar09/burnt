@@ -37,11 +37,13 @@ buildscript {
 
 // Creating sources with comments
 task androidSourcesJar(type: Jar) {
-  classifier = 'sources'
+  archiveClassifier.set('sources')
   from android.sourceSets.main.java.srcDirs
 }
 
 afterEvaluate {
+  // AGP 8 no longer creates a release software component by default.
+  if (components.findByName("release") == null) return
   publishing {
     publications {
       release(MavenPublication) {
@@ -59,15 +61,21 @@ afterEvaluate {
 }
 
 android {
+  // AGP 8 requires an explicit namespace; AGP 7 also supports it.
+  namespace "expo.modules.burnt"
   compileSdkVersion safeExtGet("compileSdkVersion", 31)
 
-  compileOptions {
-    sourceCompatibility JavaVersion.VERSION_11
-    targetCompatibility JavaVersion.VERSION_11
-  }
+  // AGP 8 hosts choose the JVM target (17 on current Expo/React Native); pinning
+  // 11 there makes the Java and Kotlin tasks disagree and fails the build.
+  if (com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() < 8) {
+    compileOptions {
+      sourceCompatibility JavaVersion.VERSION_11
+      targetCompatibility JavaVersion.VERSION_11
+    }
 
-  kotlinOptions {
-    jvmTarget = JavaVersion.VERSION_11.majorVersion
+    kotlinOptions {
+      jvmTarget = JavaVersion.VERSION_11.majorVersion
+    }
   }
 
   defaultConfig {
@@ -76,6 +84,7 @@ android {
     versionCode 1
     versionName "0.1.0"
   }
+  sourceSets { test.resources.srcDir '../src/v2/__fixtures__' }
   lintOptions {
     abortOnError false
   }
@@ -86,6 +95,8 @@ repositories {
 }
 
 dependencies {
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.json:json:20240303'
   implementation project(':expo-modules-core')
   implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:${getKotlinVersion()}"
 }

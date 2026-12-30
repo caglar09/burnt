@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+<title id="title">Burnt — Native Overlay SDK</title>
+<desc id="desc">Illustrative showcase of a fixed-header form dialog, dark native confirmation dialog and banner and pill toasts. Not device screenshots.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#111b2e"/><stop offset="1" stop-color="#0a101c"/></linearGradient>
+  <linearGradient id="accent" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f9bb78"/><stop offset="1" stop-color="#fb7655"/></linearGradient>
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#40506b" stroke-opacity=".15"/></pattern>
+</defs>
+<rect width="1200" height="680" rx="32" fill="url(#bg)"/>
+<rect width="1200" height="680" rx="32" fill="url(#grid)"/>
+<g font-family="Arial, Helvetica, sans-serif">
+  <g transform="translate(48 42)">
+    <rect width="62" height="62" rx="18" fill="#283349"/>
+    <path d="M17 29C10 13 22 9 31 9S52 13 45 29V47Q45 52 40 52H22Q17 52 17 47Z" fill="url(#accent)" stroke="#ffc99a" stroke-width="2.5"/>
+    <path d="M23 30Q31 37 39 30M25 19L25 21M37 19L37 21" fill="none" stroke="#633626" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <text x="126" y="85" font-size="49" font-weight="800" fill="#f8fafc" letter-spacing="-2">burnt<tspan fill="#fb9a70">.</tspan></text>
+  <rect x="318" y="53" width="151" height="35" rx="17.5" fill="#252e40" stroke="#4a5262"/>
+  <text x="393.5" y="75" font-size="12" font-weight="700" fill="#ffc29d" text-anchor="middle" letter-spacing="1">OVERLAY API V2</text>
+  <text x="48" y="145" font-size="40" font-weight="700" fill="#f8fafc" letter-spacing="-1">Native by design. Powerful by default.</text>
+  <text x="48" y="179" font-size="20" fill="#abb9cd">Interactive dialogs · Custom toasts · Typed themes · Lifecycle-aware overlays</text>
+  <g transform="translate(48 216)">
+    <rect width="350" height="374" rx="22" fill="#202b3e" stroke="#3d4a60"/>
+    <text x="20" y="30" font-size="12" font-weight="700" fill="#a8b8d0" letter-spacing="1.2">01 / NATIVE FORMS</text>
+    <rect x="23" y="50" width="304" height="296" rx="17" fill="#f8fafc"/>
+    <circle cx="175" cy="77" r="14" fill="#dbeafe"/><path d="M169 77h12m-6-6v12" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="175" y="111" text-anchor="middle" font-weight="700" font-size="19" fill="#15243a">Edit profile</text>
+    <path d="M39 125H311M39 283H311" stroke="#e2e8f0"/>
+    <text x="42" y="148" font-size="11" font-weight="700" fill="#64748b">DISPLAY NAME</text>
+    <rect x="42" y="157" width="266" height="36" rx="8" fill="#fff" stroke="#cbd5e1"/>
+    <text x="53" y="180" font-size="13" fill="#334155">Alex Morgan</text>
+    <text x="42" y="213" font-size="11" font-weight="700" fill="#64748b">EMAIL ADDRESS</text>
+    <rect x="42" y="222" width="266" height="36" rx="8" fill="#fff" stroke="#93c5fd"/>
+    <text x="53" y="245" font-size="13" fill="#334155">alex@example.com</text>
+    <rect x="313" y="145" width="3" height="119" rx="1.5" fill="#dbe4ef"/><rect x="313" y="146" width="3" height="50" rx="1.5" fill="#64748b"/>
+    <text x="42" y="273" font-size="10" fill="#64748b">Scrollable body</text>
+    <rect x="42" y="294" width="128" height="37" rx="8" fill="#e2e8f0"/><text x="106" y="317" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">Cancel</text>
+    <rect x="179" y="294" width="128" height="37" rx="8" fill="#2563eb"/><text x="243" y="317" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Save</text>
+  </g>
+  <g transform="translate(425 216)">
+    <rect width="350" height="374" rx="22" fill="#202b3e" stroke="#3d4a60"/>
+    <text x="20" y="30" font-size="12" font-weight="700" fill="#a8b8d0" letter-spacing="1.2">02 / CUSTOM THEMES</text>
+    <rect x="23" y="70" width="304" height="250" rx="22" fill="#101826" stroke="#f4a477"/>
+    <circle cx="175" cy="115" r="28" fill="#3a2830"/>
+    <path d="M175 99l16 28h-32z" fill="none" stroke="#f9ad83" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M175 109v8m0 4v1" stroke="#f9ad83" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="175" y="164" font-size="20" font-weight="700" fill="#f8fafc" text-anchor="middle">Delete this item?</text>
+    <text x="175" y="192" text-anchor="middle" font-size="13" fill="#cbd5e1">This action cannot be undone.</text>
+    <path d="M42 214H308" stroke="#354259"/>
+    <rect x="42" y="234" width="129" height="40" rx="10" fill="#303c51"/><text x="106.5" y="259" text-anchor="middle" font-size="13" font-weight="700" fill="#e2e8f0">Cancel</text>
+    <rect x="180" y="234" width="128" height="40" rx="10" fill="#b91c1c"/><text x="244" y="259" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Delete</text>
+    <text x="175" y="344" font-size="12" fill="#b6c4d7" text-anchor="middle">Surface · Typography · Actions</text>
+  </g>
+  <g transform="translate(802 216)">
+    <rect width="350" height="374" rx="22" fill="#202b3e" stroke="#3d4a60"/>
+    <text x="20" y="30" font-size="12" font-weight="700" fill="#a8b8d0" letter-spacing="1.2">03 / LIVE TOASTS</text>
+    <rect x="24" y="60" width="302" height="77" rx="15" fill="#065f46"/>
+    <circle cx="54" cy="98" r="14" fill="#d1fae5"/><path d="M48 98l4 4 8-9" fill="none" stroke="#047857" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="77" y="91" font-size="16" font-weight="700" fill="#fff">Sync complete</text><text x="77" y="112" font-size="12" fill="#d1fae5">All changes saved.</text>
+    <rect x="51" y="159" width="248" height="48" rx="24" fill="#f8fafc"/>
+    <circle cx="78" cy="183" r="8" fill="#2563eb"/>
+    <text x="96" y="188" font-size="15" font-weight="700" fill="#172554">Connection restored</text>
+    <rect x="24" y="231" width="302" height="86" rx="15" fill="#14233b" stroke="#5379b9"/>
+    <circle cx="54" cy="267" r="13" fill="none" stroke="#94b9ff" stroke-width="3" stroke-dasharray="44 38"/>
+    <text x="77" y="263" font-size="16" font-weight="700" fill="#f8fafc">Uploading…</text><text x="77" y="285" font-size="12" fill="#b6c4d7">Update the same instance</text>
+    <text x="175" y="344" font-size="12" fill="#b6c4d7" text-anchor="middle">Banner · Pill · Persistent</text>
+  </g>
+  <path d="M48 619H1152" stroke="#3d4a60"/>
+  <text x="48" y="647" font-size="14" font-weight="700" fill="#ffc29d">SWIFT / KOTLIN</text>
+  <text x="224" y="647" font-size="14" fill="#a8b8d0">Expo Modules</text>
+  <text x="373" y="647" font-size="14" fill="#a8b8d0">TypeScript</text>
+  <text x="1152" y="647" font-size="12" fill="#a8b8d0" text-anchor="end">Illustrative UI concepts · not device screenshots</text>
+</g>
+</svg>

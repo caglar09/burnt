@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 2,
+  "kind": "toast",
+  "id": "fixture-toast",
+  "instanceId": "instance-2",
+  "options": {
+    "duration": 0,
+    "haptic": "none",
+    "lifecycle": "dismiss",
+    "title": "Fixture",
+    "layout": "banner"
+  },
+  "theme": {
+    "layout": {
+      "variant": "banner",
+      "position": "bottom",
+      "safeAreaOffset": 8,
+      "width": "90%",
+      "maxWidth": 480
+    },
+    "surface": {
+      "backgroundColor": "#123456CC",
+      "cornerRadius": 12,
+      "padding": 12,
+      "borderColor": null,
+      "borderWidth": 0
+    },
+    "typography": {
+      "titleStyle": {
+        "fontSize": 16,
+        "fontWeight": "600",
+        "color": "#FFFFFF"
+      },
+      "messageStyle": {
+        "fontSize": 14,
+        "color": "#E5E7EB"
+      },
+      "maxLines": 3,
+      "wrap": true,
+      "truncation": "tail"
+    },
+    "icon": {
+      "descriptor": null,
+      "size": 24
+    },
+    "interaction": {
+      "tapToDismiss": true,
+      "swipeToDismiss": true,
+      "animation": {
+        "duration": 180,
+        "transition": "slide",
+        "reduceMotion": "system"
+      }
+    },
+    "overlay": {
+      "toastLayer": "aboveDialog"
+    }
+  }
+}

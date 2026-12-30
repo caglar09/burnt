@@ -28,3 +28,14 @@ Legacy alert/toast/dismissAllAlerts and existing dialog wrappers remain availabl
 
 ## Failure behavior
 Typed errors for invalid descriptors, missing capability, unsupported host and rejected queue requests; terminal dismissal reasons for accepted requests. No force unwrap/unchecked cast on consumer data. No automatic business-action execution, no replay after process death, no permission outside app. Document limitations instead of pretending rendering parity.
+
+Part 03 candidate implementation: OverlayLaneV2 is transport-neutral state; OverlayCoordinatorV2 owns native hosts per module runtime. Internal probe bridge uses v2 JSON envelope and distinct events. iOS rejects ambiguous active scenes, creates separate key/non-key windows; Android uses application Dialog for above and Activity decor fallback for below while probe dialog visible. This fallback does not prove ordering across RN Modal or later windows. No renderer support claimed. See PART_03_VERIFICATION.md and ADR-022–026.
+
+Parts 04/05: native CustomDialogV2/CustomToastV2 consume normalized descriptor snapshots, shared OverlayStyleV2 resource helpers, separate native admission validation, and module-owned coordinator. Public v2 bridge enabled in candidate binaries. Legacy path retained; actual UI/host and modern compatibility gates open. No React-rendered native overlay.
+
+Part 06 candidate: lane-owned suspension and remaining time, per-presentation epochs, bounded watchdog, weak same-owner metadata, runtime-owned legacy iOS coordinator, renderer invalidation and input snapshots. Owner disconnect/destroy never reattaches to another host. No durable input state or automatic business replay.
+
+Part 07: isolated modern fixture Theme Lab uses public API only, typed sample builders and real native previews; no React content inside native renderer. Optional build-time resource installer restricted to generated fixture projects, no SDK runtime dependency or app-specific asset.
+
+
+> Maintainer scope update (2026-12-01): `example/` is now the only maintained example. The separate fixed-version Foundation Expo/bare fixtures and their dedicated CI were removed. Earlier fixture references/results are historical, not current commands or successful compatibility evidence. Use [example guide](../example/README.md) for current setup. Modern Expo/bare verification remains NOT RUN; G1/G2 stay open.

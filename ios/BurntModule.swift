@@ -207,8 +207,73 @@ enum ToastPresentSide: String, Enumerable {
 }
 
 public class BurntModule: Module {
+  // Accessed only on main. No static ownership of a JS runtime.
+  private let lifetimeLock=NSLock()
+  private var destroyed=false
+  private var isDestroyed:Bool{lifetimeLock.lock();defer{lifetimeLock.unlock()};return destroyed}
+  private let legacyCoordinator=OverlayCoordinator()
+  private var coordinatorV2: OverlayCoordinatorV2?
+  private func overlayCoordinator() -> OverlayCoordinatorV2 {
+    if let existing = coordinatorV2 { return existing }
+    let new = OverlayCoordinatorV2 { [weak self] kind, event in
+      guard let self=self,!self.isDestroyed else{return}
+      self.sendEvent(kind == "dialog" ? "onDialogEvent" : "onToastEvent",event)
+    }
+    coordinatorV2 = new
+    return new
+  }
+
+  private func capabilityDescriptor() -> [String: Any] {
+    return [
+        "apiVersion": 2, "schemaVersion": 2,
+        "dialogTheming": true, "dialogHandles": true, "dialogEvents": true,
+        "toastBanner": true, "toastEvents": true, "lifecycleResume": true
+      ]
+  }
+
   public func definition() -> ModuleDefinition {
     Name("Burnt")
+    Events("onDialogEvent", "onToastEvent")
+
+    OnDestroy {
+      self.lifetimeLock.lock();self.destroyed=true;self.lifetimeLock.unlock()
+      let cleanup={self.coordinatorV2?.dispose();self.coordinatorV2=nil;self.legacyCoordinator.dispose()}
+      if Thread.isMainThread {cleanup()} else {DispatchQueue.main.async(execute:cleanup)}
+    }
+
+
+    AsyncFunction("showDialogV2") { (json: String, promise: Promise) in
+      guard !self.isDestroyed else{promise.reject("ERR_HOST_UNAVAILABLE","Runtime destroyed.");return}
+      if self.legacyCoordinator.isBusy { promise.reject("ERR_DIALOG_ACTIVE", "Legacy dialog is active."); return }
+      if let code = self.overlayCoordinator().show(json, expected: .dialog) { promise.reject(code, "Dialog request rejected.") }
+      else { promise.resolve(nil) }
+    }.runOnQueue(.main)
+    AsyncFunction("dismissDialogV2") { (id: String, instanceId: String?, promise: Promise) in
+      self.coordinatorV2?.dismiss(.dialog, id: id, instanceId: instanceId); promise.resolve(nil)
+    }.runOnQueue(.main)
+    AsyncFunction("dismissAllDialogsV2") { () -> Void in
+      self.legacyCoordinator.dismissAll()
+      self.coordinatorV2?.dismissAll(.dialog)
+    }.runOnQueue(.main)
+
+    AsyncFunction("showToastV2") { (json:String,promise:Promise) in
+      guard !self.isDestroyed else{promise.reject("ERR_HOST_UNAVAILABLE","Runtime destroyed.");return}
+      if let code=self.overlayCoordinator().show(json,expected:.toast){promise.reject(code,"Toast request rejected.")}
+      else{promise.resolve(nil)}
+    }.runOnQueue(.main)
+    AsyncFunction("dismissToastV2") { (id:String,instanceId:String?,promise:Promise) in
+      self.coordinatorV2?.dismiss(.toast,id:id,instanceId:instanceId);promise.resolve(nil)
+    }.runOnQueue(.main)
+    AsyncFunction("dismissAllToastsV2") { () -> Void in self.coordinatorV2?.dismissAll(.toast) }.runOnQueue(.main)
+    AsyncFunction("updateToastV2") { (id:String,instanceId:String?,json:String,promise:Promise) in
+      guard let coordinator=self.coordinatorV2 else{promise.reject("ERR_HOST_UNAVAILABLE","Toast unavailable.");return}
+      if let code=coordinator.updateToast(id:id,instanceId:instanceId,json:json){promise.reject(code,"Toast update rejected.")}
+      else{promise.resolve(nil)}
+    }.runOnQueue(.main)
+
+    // Candidate resume supports same-scene, same-runtime return only.
+    Constants { ["burntCapabilities": self.capabilityDescriptor()] }
+    Function("getCapabilities") { () -> [String: Any] in self.capabilityDescriptor() }
     
     AsyncFunction("toastAsync") { (options: ToastOptions) -> Void in
       var preset: SPIndicatorIconPreset?
@@ -262,11 +327,13 @@ public class BurntModule: Module {
     }.runOnQueue(.main)
     
     AsyncFunction("dialogAsync") { (options: NativeDialogOptions, promise: Promise) in
-      OverlayCoordinator.shared.enqueue(options, promise: promise)
+      guard !self.isDestroyed else{promise.reject("ERR_HOST_UNAVAILABLE","Runtime destroyed.");return}
+      if self.coordinatorV2?.hasDialog == true { promise.reject("ERR_DIALOG_ACTIVE", "Custom dialog is active."); return }
+      self.legacyCoordinator.enqueue(options, promise: promise)
     }.runOnQueue(.main)
 
     AsyncFunction("dismissAllDialogsAsync") { () -> Void in
-      OverlayCoordinator.shared.dismissAll()
+      self.legacyCoordinator.dismissAll()
     }.runOnQueue(.main)
 
     AsyncFunction("dismissAllAlertsAsync") {
