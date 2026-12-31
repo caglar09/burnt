@@ -1,14 +1,14 @@
 import UIKit
-import ExpoModulesCore
+
 
 // Kept independently of any React Native view hierarchy. All methods run on main.
 final class OverlayCoordinator {
 
   private final class Request {
     let options: NativeDialogOptions
-    let promise: Promise
+    let promise: BurntLegacyCompletion
     var settled = false
-    init(_ options: NativeDialogOptions, _ promise: Promise) {
+    init(_ options: NativeDialogOptions, _ promise: BurntLegacyCompletion) {
       self.options = options
       self.promise = promise
     }
@@ -34,7 +34,7 @@ final class OverlayCoordinator {
 
   deinit {NotificationCenter.default.removeObserver(self)}
   func dispose(){active=nil;pending.removeAll();removeWindow();NotificationCenter.default.removeObserver(self)}
-  func enqueue(_ options: NativeDialogOptions, promise: Promise) {
+  func enqueue(_ options: NativeDialogOptions, promise: BurntLegacyCompletion) {
     let request = Request(options, promise)
     if active != nil {
       switch options.queuePolicy {

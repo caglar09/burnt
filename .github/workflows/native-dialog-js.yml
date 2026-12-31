@@ -23,5 +23,7 @@ jobs:
         run: corepack yarn build
       - name: Unit tests
         run: corepack yarn test --watch=false --runInBand
+      - name: Install example
+        run: corepack yarn --cwd example install --frozen-lockfile
       - name: Typecheck Theme Lab and typed examples
         run: ./node_modules/.bin/tsc -p example/tsconfig.lab.json

@@ -3,7 +3,7 @@ package expo.modules.burnt.overlay
 import org.json.JSONObject
 
 internal object ToastValidationV2 {
-  private val keys=setOf("title","message","duration","icon","haptic","testID","accessibilityLabel")
+  private val keys=setOf("title","message","duration","icon","haptic","testID","testIDs","accessibilityLabel")
   private fun duration(v:Any?)=(v as? Number)?.toDouble()?.let{it.isFinite()&&it in 0.0..60.0}==true
   private fun bundled(v:Any?)=v is String&&v.matches(Regex("[A-Za-z0-9_][A-Za-z0-9_. -]{0,127}"))&&!v.contains("..")
   private fun validIcon(value:Any?,assetOnly:Boolean=false):Boolean{
@@ -40,6 +40,7 @@ internal object ToastValidationV2 {
         "duration"->duration(v)
         "icon"->validIcon(v)
         "haptic"->v in setOf("none","success","warning","error")
+        "testIDs"->v is JSONObject&&v.keys().asSequence().all{it in setOf("title","message","icon","content")&&DialogValidationV2.validString(v.opt(it),256,true)}
         "testID"->DialogValidationV2.validString(v,256,true)
         "accessibilityLabel"->DialogValidationV2.validString(v,2048)
         else->false

@@ -9,32 +9,38 @@ export type Capabilities = {
 };
 export type DismissReason = "backdrop" | "back" | "programmatic" | "replaced" | "lifecycle" | "timeout" | "tap" | "swipe" | "overflow" | "expired" | "hostLost";
 export type OverlayDialogResult = {status:"action";actionId:string;values:Record<string,string>} | {status:"dismissed";reason:DismissReason};
+export type OverlayElementTestIDs = {title?:string;message?:string;icon?:string;content?:string};
+export type DialogElementTestIDs = OverlayElementTestIDs & {backdrop?:string;scrollContainer?:string;separator?:string;watermark?:string};
+export type FieldElementTestIDs = {label?:string;error?:string};
+export type ActionElementTestIDs = {loadingIndicator?:string};
+export type ConfirmElementTestIDs = DialogElementTestIDs & {confirmButton?:string;cancelButton?:string};
+export type PromptElementTestIDs = ConfirmElementTestIDs & {input?:string;inputError?:string};
 export type BurntAction = {
   id:string;title:string;role?:"default"|"cancel"|"destructive";appearance?:string;
   style?:DialogActionStyle|"warning";testID?:string;accessibilityLabel?:string;
-  disabled?:boolean;loading?:boolean;validatesFields?:boolean;
+  disabled?:boolean;loading?:boolean;validatesFields?:boolean;testIDs?:ActionElementTestIDs;
 };
 export type BurntField = {
   id:string;type:"text"|"textarea";value?:string;placeholder?:string;label?:string;required?:boolean;maxLength?:number;
   keyboardType?:"default"|"email-address"|"numeric"|"decimal-pad"|"phone-pad"|"url";
-  autoCapitalize?:"none"|"sentences"|"words"|"characters";validationMessage?:string;testID?:string;accessibilityLabel?:string;
+  autoCapitalize?:"none"|"sentences"|"words"|"characters";validationMessage?:string;testID?:string;accessibilityLabel?:string;testIDs?:FieldElementTestIDs;
 };
 export type DialogOptionsV2 = ThemeSelection<"dialog"> & {
   id?:string;title?:string|null;message?:string|null;icon?:BurntIcon|DialogIcon;
-  actions:BurntAction[];fields?:BurntField[];testID?:string;accessibilityLabel?:string;
+  actions:BurntAction[];fields?:BurntField[];testID?:string;testIDPrefix?:string;testIDs?:DialogElementTestIDs;accessibilityLabel?:string;
   dismissOnBack?:boolean;dismissOnBackdrop?:boolean;lifecycle?:"dismiss"|"resume";queuePolicy?:DialogQueuePolicy;
 };
 export type ConfirmOptionsV2 = ThemeSelection<"dialog"> & {
   title:string;message?:string;icon?:BurntIcon|DialogIcon;confirmText?:string;cancelText?:string;destructive?:boolean;
-  queuePolicy?:DialogQueuePolicy;id?:string;testID?:string;accessibilityLabel?:string;lifecycle?:"dismiss"|"resume";
+  queuePolicy?:DialogQueuePolicy;id?:string;testID?:string;testIDPrefix?:string;testIDs?:ConfirmElementTestIDs;accessibilityLabel?:string;lifecycle?:"dismiss"|"resume";
 };
-export type PromptOptionsV2 = ConfirmOptionsV2 & {placeholder?:string;value?:string;required?:boolean;maxLength?:number;multiline?:boolean};
+export type PromptOptionsV2 = ConfirmOptionsV2 & {testIDs?:PromptElementTestIDs;placeholder?:string;value?:string;required?:boolean;maxLength?:number;multiline?:boolean};
 export type ToastOptionsV2 = ThemeSelection<"toast"> & {
   id?:string;title:string;message?:string;duration?:number;layout?:"pill"|"banner";
-  icon?:BurntIcon;haptic?:"success"|"warning"|"error"|"none";testID?:string;accessibilityLabel?:string;
+  testIDPrefix?:string;testIDs?:OverlayElementTestIDs;icon?:BurntIcon;haptic?:"success"|"warning"|"error"|"none";testID?:string;accessibilityLabel?:string;
   lifecycle?:"dismiss"|"resume";
 };
-export type ToastPatch = Partial<Pick<ToastOptionsV2,"title"|"message"|"duration"|"icon"|"haptic"|"testID"|"accessibilityLabel">>;
+export type ToastPatch = Partial<Pick<ToastOptionsV2,"title"|"message"|"duration"|"icon"|"haptic"|"testID"|"testIDs"|"accessibilityLabel">>;
 export type OverlayEvent = {
   id:string;instanceId:string;sequence:number;state:"shown"|"hidden"|"failed"|"suspended"|"resumed";
   reason?:DismissReason;code?:string;result?:OverlayDialogResult;

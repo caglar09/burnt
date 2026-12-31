@@ -6,13 +6,13 @@
 
 **Native by design. Powerful by default.**
 
-A themeable, imperative native overlay toolkit for React Native and Expo.<br />
+A themeable, imperative native overlay toolkit for React Native — without an Expo runtime dependency.<br />
 Custom dialogs, interactive forms, banner and pill toasts, exact-instance handles and lifecycle-aware presentation — without mounting overlay UI in the React component tree.
 
 [![iOS](https://img.shields.io/badge/iOS-UIKit%20%2F%20Swift-111827?style=flat-square)](docs/ARCHITECTURE.md)
 [![Android](https://img.shields.io/badge/Android-Views%20%2F%20Kotlin-047857?style=flat-square)](docs/ARCHITECTURE.md)
 [![API](https://img.shields.io/badge/Overlay%20API-v2%20candidate-FB9A70?style=flat-square)](docs/API_CONTRACT.md)
-[![JS checks](https://github.com/caglar09/burnt/actions/workflows/native-dialog-js.yml/badge.svg?branch=feat%2Fpart-07-theme-lab)](https://github.com/caglar09/burnt/actions/workflows/native-dialog-js.yml)
+[![JS checks](https://github.com/caglar09/burnt/actions/workflows/native-dialog-js.yml/badge.svg?branch=master)](https://github.com/caglar09/burnt/actions/workflows/native-dialog-js.yml)
 [![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
 
 [Quick start](#quick-start) · [Dialogs](#native-dialogs) · [Toasts](#native-toasts) · [Themes](#theme-engine) · [Playground](#developer-playground) · [API reference](#api-at-a-glance)
@@ -20,7 +20,7 @@ Custom dialogs, interactive forms, banner and pill toasts, exact-instance handle
 </div>
 
 > [!IMPORTANT]
-> This is the enhanced Burnt fork, developed on [`feat/part-07-theme-lab`](https://github.com/caglar09/burnt/tree/feat/part-07-theme-lab). Overlay API v2 is a development candidate, **not a published npm v2 release**. Existing APIs remain available. The artwork above illustrates the design possibilities, not device screenshots. See the [verification status](#verification--compatibility) before adopting the new APIs in production.
+> **Burnt no longer uses Expo Modules.** It is a plain React Native native module, so a bare React Native app does not need Expo installed. RN 0.83.10 is the version of the [example app](example/README.md), not a consumer version pin. New Architecture interop is used; Codegen TurboModule migration and device certification are still pending. The last Expo-based implementation is preserved on [feat/part-07-theme-lab](https://github.com/caglar09/burnt/tree/feat/part-07-theme-lab). The artwork illustrates design possibilities, not device screenshots.
 
 ## Why Burnt?
 
@@ -311,7 +311,7 @@ Burnt is designed around a thin TypeScript API and native presentation.
 flowchart TD
     A[React Native app] --> B[Typed API + theme registry]
     B --> C[Validated v2 descriptor]
-    C --> D[Expo Modules bridge]
+    C --> D[React Native module adapter]
     D --> E[Native coordinator]
     E --> F[Dialog lane]
     E --> G[Toast lane]
@@ -370,28 +370,26 @@ subscription.remove();
 
 ## Developer Playground
 
-One maintained example app. No separate Foundation fixture, forced SDK upgrade or extra sample project.
+One React Native CLI app in `example/` (RN 0.83.10, no Expo) runs the library from this checkout.
 
 ```bash
 git clone https://github.com/caglar09/burnt.git
 cd burnt
-git checkout feat/part-07-theme-lab
-
-yarn install
-yarn build
+corepack yarn@1.22.22 install
+corepack yarn@1.22.22 --cwd example install
 cd example
-yarn install
-
-yarn ios       # or yarn android
+(cd ios && pod install)   # iOS only
+yarn ios                  # or: yarn android
 ```
 
-Use the existing example's dependency versions and checked-in native projects. Rebuild after native changes; refresh CocoaPods if sources changed.
+Rebuild after native changes; run `pod install` again if iOS sources changed. See [example app](example/README.md).
 
 | Playground | Explore |
 |:--|:--|
 | **Theme Lab** | Live token editor, global/named/per-call scopes, layouts, fonts/icons, forms, keyboard and scroll cases |
 | **Behavior Lab** | 24 guided tests for layering, keyboard focus, queues, lifecycle, gestures, update/dismiss and races |
 | **Legacy API** | Original alerts/toasts and interactive confirm/prompt regression |
+| **Auto Suite** | One-tap checks for queue, expiry, update, replace and dialogs |
 | **Diagnostics** | Capability source, native methods, actual events, error details and copyable metadata-only test reports |
 
 Behavior Lab differentiates **automatic checks** from **manual visual observations**. CHECK is not PASS until the visual result is recorded. Session results are not persisted.
@@ -402,7 +400,7 @@ Behavior Lab differentiates **automatic checks** from **manual visual observatio
 
 ### Use the enhanced fork
 
-The public upstream npm package is not evidence that these fork features are installed. To try the v2 candidate, use a local build from the development branch (the Playground commands above are the easiest route). For integration into another test app, build and pack this checkout:
+The public upstream npm package is not evidence that these fork features are installed. To try the v2 candidate, use a local build from `master` (the Playground commands above are the easiest route). For integration into another test app, build and pack this checkout:
 
 ```bash
 # In this repository:
@@ -413,14 +411,9 @@ npm pack
 
 Install the resulting local package archive in your test app, e.g. `yarn add file:/absolute/path/to/burnt-0.12.0.tgz` if that is the archive npm produced. Verify JS and native autolinking both resolve to this fork, not the upstream binary. Do not publish the archive as a v2 release.
 
-### Expo / bare React Native
+### Bare React Native (no Expo)
 
-- Burnt is built on Expo Modules. Expo applications require a **custom development or native build**, not Expo Go.
-- Bare React Native applications need compatible [Expo Modules setup](https://docs.expo.dev/bare/installing-expo-modules/) and native autolinking.
-- Use the existing project's compatible dependency versions; if an Expo project has not generated native projects yet, follow its SDK's native build workflow.
-- On iOS run `pod install` when native sources/dependencies change; rebuild iOS and Android. Metro reload cannot add new native methods.
-
-Modern Expo, bare RN and New Architecture coverage have not yet been certified for this fork. See [compatibility evidence](docs/COMPATIBILITY_MATRIX.md).
+Install the locally packed SDK in your app, run CocoaPods for iOS, and rebuild with React Native CLI. React Native autolinking discovers Burnt's podspec and Android ReactPackage. No Expo packages, Expo CLI or prebuild are required. Use inside an Expo app has not been validated; the last Expo-based implementation is on `feat/part-07-theme-lab`. This is an interop-based candidate, not yet a Codegen TurboModule.
 
 ### Web (legacy)
 
@@ -501,18 +494,7 @@ Original upstream demos (not v2 recordings):
 
 ## Verification & compatibility
 
-The project distinguishes implementation, automated checks and actual device evidence.
-
-| Evidence | Recorded result |
-|:--|:--|
-| JS contract + examples | [45/45 tests, 7 suites; package build and example typecheck PASS](https://github.com/caglar09/burnt/actions/runs/46745757055) at `7457c54` |
-| Swift & Kotlin renderer policy | [Both PASS](https://github.com/caglar09/burnt/actions/runs/46743794254) at `fb105ae`, includes 9 viewport cases and 900-height sweep per platform |
-| Native coordinator | [Swift/Kotlin lanes and Android SDK compile PASS](https://github.com/caglar09/burnt/actions/runs/46743794255) at `fb105ae`; UIKit check pending at inspection |
-| Android smoke | [Android native smoke job PASS](https://github.com/caglar09/burnt/actions/runs/46745757182) at `7457c54`; iOS job pending at inspection |
-| Behavior Lab device scenarios | 24 guided scenarios implemented; device PASS/FAIL matrix pending |
-| Release & performance | Part 08 pending; no production benchmark or modern architecture compatibility claim |
-
-The maintained example uses Expo SDK 47 / React Native 0.70.5. That is the existing test host, **not a required SDK pin for all consumers**. The fork's full modern Expo/bare RN, iOS/Android device, accessibility, resource shrinking and release performance matrix remains open.
+[CI](.github/workflows/example-app.yml) builds the JS package and the example app for Android and iOS. On 2026-12-31 the example built in release configuration and passed Auto Suite (10/10) on an Android emulator and an iOS simulator. Physical devices, the full Behavior Lab matrix and benchmarks remain pending. See [project state](docs/PROJECT_STATE.md) and the [Expo-free integration notes](docs/EXPO_FREE_INTEGRATION.md).
 
 ## Documentation
 
