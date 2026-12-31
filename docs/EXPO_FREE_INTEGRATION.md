@@ -23,4 +23,4 @@ example-bare/package.json contains no Expo dependency and uses RN 0.83.10 / Reac
 - Run V2 READY, Theme Lab, 24 Behavior Lab scenarios and Legacy API on both platforms. Check exact instance lifecycle, UI/focus/gesture semantics, reload cleanup. Device results NOT RUN.
 - Release builds, compatibility and performance pending. Existing root lockfile needs refresh/review; initial CI installs without frozen lock as previous root workflow. No production support claim or gate closure.
 
-[CI](../.github/workflows/expo-free-bare.yml) · [Sample](../example-bare/README.md).
+[CI](../.github/workflows/example-app.yml) · [Example app](../example/README.md). The separate `example-bare` host described above was folded into `example/` (ADR-043).

@@ -1,11 +1,12 @@
 import React,{useState} from "react";
-import {Pressable,SafeAreaView,ScrollView,Text,View} from "react-native";
-import {Toaster} from "burnt/web";
+import {Platform,Pressable,SafeAreaView,ScrollView,StatusBar,Text,View} from "react-native";
 import ThemeLab from "./ThemeLab";
 import LegacyExamples from "./LegacyExamples";
 import OverlayExamples from "./OverlayExamples";
 import AutoSuite from "./AutoSuite";
 import {NativeStatus,palette,ui} from "./LabUI";
+// Android draws edge to edge and SafeAreaView only insets on iOS.
+const systemBars=Platform.OS==="android"?{paddingTop:StatusBar.currentHeight,paddingBottom:48,backgroundColor:palette.bg}:null;
 type Page="home"|"theme"|"legacy"|"overlay"|"auto";
 const destinations:Array<{page:Page;number:string;title:string;subtitle:string}>=[
   {page:"theme",number:"01",title:"Theme Lab",subtitle:"Customize dialogs and toasts, preview and inspect errors."},
@@ -16,7 +17,7 @@ const destinations:Array<{page:Page;number:string;title:string;subtitle:string}>
 export default function App(){
   const [page,setPage]=useState<Page>("home");
   const back=()=>setPage("home");
-  return <><View style={{flex:1}}>
+  return <><StatusBar barStyle="dark-content"/><View style={[{flex:1},systemBars]}>
     {page==="theme"?<ThemeLab onExit={back}/>:page==="legacy"?<LegacyExamples onExit={back}/>:page==="overlay"?<OverlayExamples onExit={back}/>:page==="auto"?<AutoSuite onExit={back}/>:<SafeAreaView style={ui.screen}><ScrollView contentContainerStyle={ui.content}>
       <View style={{backgroundColor:"#172554",padding:20,borderRadius:20,marginBottom:16}}>
         <Text style={{fontSize:12,color:"#BFDBFE",fontWeight:"700",letterSpacing:2}}>DEVELOPER PLAYGROUND</Text>
@@ -31,5 +32,5 @@ export default function App(){
         <Text style={{fontSize:24,color:palette.muted}}>›</Text>
       </Pressable>)}
     </ScrollView></SafeAreaView>}
-  </View><Toaster theme="light"/></>;
+  </View></>;
 }

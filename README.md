@@ -370,31 +370,31 @@ subscription.remove();
 
 ## Developer Playground
 
-An independent Expo-free React Native CLI sample reuses the existing test screens. The original Expo example remains on the parent branch.
+One React Native CLI app in `example/` (RN 0.83.10, no Expo) runs the library from this checkout.
 
 ```bash
 git clone https://github.com/caglar09/burnt.git
 cd burnt
-git checkout feat/expo-free-native-module
-
-yarn install
-bash example-bare/prepare.sh
-cd example-bare
-npm run android       # or npm run ios after pod install
+corepack yarn@1.22.22 install
+corepack yarn@1.22.22 --cwd example install
+cd example
+(cd ios && pod install)   # iOS only
+yarn ios                  # or: yarn android
 ```
 
-Use the bare example's RN CLI template. Rebuild after native changes; refresh CocoaPods if sources changed. See [bare example](example-bare/README.md).
+Rebuild after native changes; run `pod install` again if iOS sources changed. See [example app](example/README.md).
 
 | Playground | Explore |
 |:--|:--|
 | **Theme Lab** | Live token editor, global/named/per-call scopes, layouts, fonts/icons, forms, keyboard and scroll cases |
 | **Behavior Lab** | 24 guided tests for layering, keyboard focus, queues, lifecycle, gestures, update/dismiss and races |
 | **Legacy API** | Original alerts/toasts and interactive confirm/prompt regression |
+| **Auto Suite** | One-tap checks for queue, expiry, update, replace and dialogs |
 | **Diagnostics** | Capability source, native methods, actual events, error details and copyable metadata-only test reports |
 
 Behavior Lab differentiates **automatic checks** from **manual visual observations**. CHECK is not PASS until the visual result is recorded. Session results are not persisted.
 
-[Bare example setup and troubleshooting](example-bare/README.md) · [Theme Lab guide](docs/THEME_LAB_GUIDE.md) · [Behavior Lab scenarios](example/behaviorScenarios.ts)
+[Example setup and troubleshooting](example/README.md) · [Theme Lab guide](docs/THEME_LAB_GUIDE.md) · [Behavior Lab scenarios](example/behaviorScenarios.ts)
 
 ## Installation
 

@@ -1,0 +1,72 @@
+name: Example app
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: example-app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  js:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack yarn@1.22.22 install --frozen-lockfile
+      - run: corepack yarn@1.22.22 --cwd example install --frozen-lockfile
+      - run: npm run build
+      - run: npm test -- --watch=false --runInBand
+      - run: ./node_modules/.bin/tsc -p example/tsconfig.lab.json
+      - run: corepack yarn@1.22.22 --cwd example typecheck
+      - name: Assert no Expo in package manifest or native imports
+        run: node tests/verify-expo-free.cjs
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: corepack yarn@1.22.22 install --frozen-lockfile
+      - run: corepack yarn@1.22.22 --cwd example install --frozen-lockfile
+      - name: Android SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006'
+      - name: Compile and build example APK
+        working-directory: example/android
+        run: ./gradlew :app:assembleDebug --no-daemon -PreactNativeArchitectures=x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: burnt-example-debug-apk
+          path: example/android/app/build/outputs/apk/debug/*.apk
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack yarn@1.22.22 install --frozen-lockfile
+      - run: corepack yarn@1.22.22 --cwd example install --frozen-lockfile
+      - name: CocoaPods autolinking
+        working-directory: example/ios
+        run: pod install
+      - name: Verify no Expo pods
+        working-directory: example/ios
+        run: |
+          if grep -Ei '^[[:space:]]*- (Expo|EX[A-Z])' Podfile.lock; then exit 1; fi
+          grep -q 'Burnt' Podfile.lock
+      - name: Build example simulator app
+        working-directory: example/ios
+        run: xcodebuild -workspace BurntExample.xcworkspace -scheme BurntExample -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build

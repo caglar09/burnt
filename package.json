@@ -11,8 +11,8 @@
     "lint": "tsc -p tsconfig.json --noEmit",
     "prepare": "npm run build",
     "prepublishOnly": "npm run build",
-    "open:ios": "open example-bare/ios",
-    "open:android": "open example-bare/android"
+    "open:ios": "open example/ios",
+    "open:android": "open example/android"
   },
   "keywords": [
     "react-native",

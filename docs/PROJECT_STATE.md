@@ -122,3 +122,10 @@ Part / status / commit / changes / tests actually run / evidence / blockers / de
 
 ## Expo-free integration (separate branch, maintainer-authorized)
 - Branch feat/expo-free-native-module from 0f8aca8. Preserve renderer/lanes/descriptor code and API; replace native module adapters, legacy DTO/Promise types, transport, Gradle/podspec, root build tooling and package peers. Independent RN CLI example-bare installs exact local archive, audits dependency graph, verifies autolinking and reuses test screens. Initial RN 0.83.10 New Architecture interop target, not a Codegen TurboModule; old architecture/Expo-host compatibility unverified. See EXPO_FREE_INTEGRATION.md. Native builds, dependency lock refresh and actual runtime evidence pending. No merge/publish or gate closure.
+
+## Single example app (2026-12-31, feat/single-example)
+Merged feat/expo-free-native-module and folded example-bare into example/ (ADR-043). Host: macOS, JDK 17.0.14, Node 20.
+- `yarn build`, `yarn test` (48/48), `tsc -p example/tsconfig.lab.json`, example typecheck, `node tests/verify-expo-free.cjs`: PASS.
+- Android `./gradlew app:assembleRelease -PreactNativeArchitectures=arm64-v8a` (lintVital skipped), Pixel 9 Pro emulator: PASS; Auto Suite 10/10, one Theme Lab dialog.
+- iOS `xcodebuild -configuration Release -sdk iphonesimulator` , iPhone 17 simulator: PASS; Auto Suite 10/10, one legacy success toast.
+- NOT RUN: Behavior Lab, remaining Theme Lab and Legacy cases, rotation on this build, physical devices, the updated CI workflow, Theme Lab optional resource installer.
