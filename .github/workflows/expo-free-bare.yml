@@ -1,0 +1,69 @@
+name: Expo-free bare React Native
+on:
+  push:
+    branches: [feat/expo-free-native-module]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: expo-free-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  js:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack yarn@1.22.22 install --no-frozen-lockfile
+      - run: npm run build
+      - run: npm test -- --watch=false --runInBand
+      - run: ./node_modules/.bin/tsc -p example/tsconfig.lab.json
+      - name: Assert no Expo in package manifest or native imports
+        run: node tests/verify-expo-free.cjs
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: corepack yarn@1.22.22 install --no-frozen-lockfile
+      - run: bash example-bare/prepare.sh
+      - name: Android SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006'
+      - name: Compile and build independent bare APK
+        working-directory: example-bare/android
+        run: ./gradlew :app:assembleDebug --no-daemon -PreactNativeArchitectures=x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: burnt-bare-debug-apk
+          path: example-bare/android/app/build/outputs/apk/debug/*.apk
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: corepack yarn@1.22.22 install --no-frozen-lockfile
+      - run: bash example-bare/prepare.sh
+      - name: CocoaPods autolinking
+        working-directory: example-bare/ios
+        run: pod install
+      - name: Verify no Expo pods
+        working-directory: example-bare/ios
+        run: |
+          if grep -Ei '^[[:space:]]*- (Expo|EX[A-Z])' Podfile.lock; then exit 1; fi
+          grep -q 'Burnt' Podfile.lock
+      - name: Build independent bare simulator app
+        working-directory: example-bare/ios
+        run: xcodebuild -workspace BurntBare.xcworkspace -scheme BurntBare -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build

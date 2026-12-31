@@ -115,7 +115,8 @@ final class OverlayCoordinatorV2 {
     tick()
     guard let request = toast.updateDuration(id: id, instanceId: instanceId, duration: duration(patch), now: now),
           let old = descriptors[request.instanceId] else { schedule(); return "ERR_HOST_UNAVAILABLE" }
-    let options = old.options.merging(patch) { _, new in new }
+    var options = old.options.merging(patch) { _, new in new }
+    if let ids=patch["testIDs"] as? [String:Any]{options["testIDs"]=(old.options["testIDs"] as? [String:Any] ?? [:]).merging(ids){_,new in new}}
     let updated=OverlayDescriptorV2(kind: old.kind, id: old.id, instanceId: old.instanceId, options: options, theme: old.theme)
     descriptors[request.instanceId] = updated
     if toast.active?.instanceId == request.instanceId, let controller = toastWindow?.rootViewController as? CustomToastV2 {

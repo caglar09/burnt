@@ -41,6 +41,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
     let backdropStyle = OverlayStyleV2.group(d.theme,"backdrop")
     backdrop.backgroundColor = OverlayStyleV2.color(backdropStyle["color"],.black).withAlphaComponent(OverlayStyleV2.number(backdropStyle["opacity"],0.4,max:1))
     backdrop.translatesAutoresizingMaskIntoConstraints = false
+    backdrop.accessibilityIdentifier=(d.options["testIDs"] as? V2Map)?["backdrop"] as? String
     view.addSubview(backdrop)
     backdrop.addTarget(self,action:#selector(backdropTap),for:.touchUpInside)
     OverlayStyleV2.surface(card,surface)
@@ -57,12 +58,14 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
     scroll.showsVerticalScrollIndicator = true
     scroll.contentInsetAdjustmentBehavior = .never
     scroll.isScrollEnabled = false
+    scroll.accessibilityIdentifier=(d.options["testIDs"] as? V2Map)?["scrollContainer"] as? String
     card.addSubview(scroll)
     stack.axis = .vertical; stack.spacing = OverlayStyleV2.number(layout["spacing"],12,max:512)
     stack.isLayoutMarginsRelativeArrangement = true
     stack.insetsLayoutMarginsFromSafeArea = false
     stack.layoutMargins = OverlayStyleV2.insets(surface["padding"],fallback:20)
     stack.translatesAutoresizingMaskIntoConstraints = false
+    stack.accessibilityIdentifier=(d.options["testIDs"] as? V2Map)?["content"] as? String
     scroll.addSubview(stack)
     headerRegion.axis = .vertical; headerRegion.spacing = stack.spacing
     bodyScroll.translatesAutoresizingMaskIntoConstraints=false
@@ -117,14 +120,18 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
       let label = OverlayStyleV2.label(value,style,size:key == "title" ? 20:16,traits:traitCollection)
       label.setContentCompressionResistancePriority(.required,for:.vertical)
       if key == "title" { label.accessibilityTraits.insert(.header) }
+      label.accessibilityIdentifier=(d.options["testIDs"] as? V2Map)?[key] as? String
       texts.addArrangedSubview(label)
     }
     header.axis = .vertical; header.spacing = texts.spacing
     if let image = OverlayStyleV2.icon(d.options,iconStyle) {
+      image.accessibilityIdentifier=(d.options["testIDs"] as? V2Map)?["icon"] as? String
+      if image.accessibilityIdentifier != nil {image.isAccessibilityElement=true}
       let placement = iconStyle["placement"] as? String ?? "top"
       let variant = layout["variant"] as? String ?? "standard"
       if variant == "watermark" || placement == "watermark" {
         let watermark = UIView()
+        watermark.accessibilityIdentifier=(d.options["testIDs"] as? V2Map)?["watermark"] as? String
         watermark.addSubview(image); texts.translatesAutoresizingMaskIntoConstraints=false; watermark.addSubview(texts)
         // Opacity follows the theme; watermark consumers can use a low value.
         NSLayoutConstraint.activate([image.centerXAnchor.constraint(equalTo:watermark.centerXAnchor),image.centerYAnchor.constraint(equalTo:watermark.centerYAnchor),image.widthAnchor.constraint(lessThanOrEqualTo:watermark.widthAnchor),texts.topAnchor.constraint(equalTo:watermark.topAnchor),texts.bottomAnchor.constraint(equalTo:watermark.bottomAnchor),texts.leadingAnchor.constraint(equalTo:watermark.leadingAnchor),texts.trailingAnchor.constraint(equalTo:watermark.trailingAnchor),watermark.heightAnchor.constraint(greaterThanOrEqualTo:image.heightAnchor)])
@@ -145,6 +152,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
     if separator["visible"] as? Bool == true {
       let line=UIView();line.backgroundColor=OverlayStyleV2.color(separator["color"],.separator)
       line.heightAnchor.constraint(equalToConstant:OverlayStyleV2.number(separator["width"],1,max:32)).isActive=true
+      line.accessibilityIdentifier=(d.options["testIDs"] as? V2Map)?["separator"] as? String
       headerRegion.addArrangedSubview(line)
     }
     stack.addArrangedSubview(headerRegion)
@@ -155,6 +163,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
     if style["alignment"]==nil {style["alignment"]=layout["alignment"]}
     let label=OverlayStyleV2.label(text,style,size:16,traits:traitCollection)
     label.setContentCompressionResistancePriority(.required,for:.vertical)
+    label.accessibilityIdentifier=(d.options["testIDs"] as? V2Map)?["message"] as? String
     body.addArrangedSubview(label)
   }
   private func buildFields() {
@@ -164,9 +173,11 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
       if let label=f["label"] as? String {
         let caption=OverlayStyleV2.label(label,style,traits:traitCollection)
         caption.setContentCompressionResistancePriority(.required,for:.vertical)
+        caption.accessibilityIdentifier=(f["testIDs"] as? V2Map)?["label"] as? String
         body.addArrangedSubview(caption)
       }
       let error=UILabel()
+      error.accessibilityIdentifier=(f["testIDs"] as? V2Map)?["error"] as? String
       error.numberOfLines=0;error.isHidden=true
       // Keep the validation message next to its field, not at the end of a long form.
       error.setContentCompressionResistancePriority(UILayoutPriority(751),for:.vertical)
@@ -239,6 +250,7 @@ final class CustomDialogV2: UIViewController, UITextFieldDelegate, UITextViewDel
       if loading {
         let spinner=UIActivityIndicatorView(style:.medium);spinner.translatesAutoresizingMaskIntoConstraints=false;button.addSubview(spinner)
         NSLayoutConstraint.activate([spinner.trailingAnchor.constraint(equalTo:button.trailingAnchor,constant:-6),spinner.centerYAnchor.constraint(equalTo:button.centerYAnchor)])
+        spinner.accessibilityIdentifier=(a["testIDs"] as? V2Map)?["loadingIndicator"] as? String
         spinner.startAnimating()
       }
       button.addTarget(self,action:#selector(actionTap(_:)),for:.touchUpInside);buttons.addArrangedSubview(button)

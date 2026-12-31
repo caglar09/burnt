@@ -1,0 +1,10 @@
+/android/
+/ios/
+/screens/
+/burnt-local.tgz
+/node_modules/
+/.lab-resource-cache/
+/autolinking.json
+/Gemfile
+/Gemfile.lock
+/.bundle/

@@ -53,7 +53,9 @@ final class CustomToastV2:UIViewController {
   private func render(){
     for child in content.arrangedSubviews{content.removeArrangedSubview(child);child.removeFromSuperview()}
     let iconStyle=OverlayStyleV2.group(d.theme,"icon")
-    if let image=OverlayStyleV2.icon(d.options,iconStyle){content.addArrangedSubview(image)}
+    let ids=d.options["testIDs"] as? V2Map ?? [:]
+    content.accessibilityIdentifier=ids["content"] as? String
+    if let image=OverlayStyleV2.icon(d.options,iconStyle){image.accessibilityIdentifier=ids["icon"] as? String;if image.accessibilityIdentifier != nil{image.isAccessibilityElement=true};content.addArrangedSubview(image)}
     let textStack=UIStackView();textStack.axis = .vertical;textStack.spacing=3
     let typography=OverlayStyleV2.group(d.theme,"typography")
     let wrap=typography["wrap"] as? Bool ?? true
@@ -65,10 +67,11 @@ final class CustomToastV2:UIViewController {
       label.numberOfLines=wrap ? (label.numberOfLines==0 ? maxLines:min(maxLines,label.numberOfLines)):1
       label.lineBreakMode=typography["truncation"] as? String=="clip" ? .byClipping:.byTruncatingTail
       label.setContentCompressionResistancePriority(.defaultLow,for:.horizontal)
+      label.accessibilityIdentifier=ids[key] as? String
       textStack.addArrangedSubview(label)
     }
     content.addArrangedSubview(textStack)
-    banner.isAccessibilityElement=true
+    banner.isAccessibilityElement=ids.isEmpty
     banner.accessibilityTraits=tap ? [.button]:[.staticText]
     banner.accessibilityLabel=d.options["accessibilityLabel"] as? String ?? [d.options["title"] as? String,d.options["message"] as? String].compactMap{$0}.joined(separator:", ")
     banner.accessibilityIdentifier=d.options["testID"] as? String

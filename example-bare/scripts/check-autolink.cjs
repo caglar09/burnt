@@ -1,0 +1,10 @@
+const fs=require("node:fs");
+const path=require("node:path");
+const root=path.resolve(__dirname,"..");
+const config=JSON.parse(fs.readFileSync(path.join(root,"autolinking.json"),"utf8"));
+const burnt=config.dependencies?.burnt;
+if(!burnt||!burnt.platforms?.android||!burnt.platforms?.ios)throw Error("Burnt missing native autolinking");
+const expected=fs.realpathSync(path.join(root,"node_modules/burnt"));
+if(fs.realpathSync(burnt.root)!==expected)throw Error("Autolinking did not resolve packed Burnt");
+if(!burnt.platforms.android.packageInstance?.includes("BurntPackage"))throw Error("Wrong Android package");
+console.log("PASS: both platforms autolink installed local Burnt archive.");

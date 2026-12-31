@@ -24,5 +24,5 @@ export { getCapabilities, showDialog, showToast, dismissDialog, dismissToast, di
 export { BurntError } from "./v2/errors";
 export type { BurntErrorCode } from "./v2/errors";
 export { SCHEMA_VERSION, OVERLAY_LIMITS } from "./v2/api.types";
-export type { Capabilities, DialogOptionsV2, ToastOptionsV2, ConfirmOptionsV2, PromptOptionsV2, BurntAction, BurntField, ToastPatch, DialogHandle, ToastHandle, OverlayEvent, OverlayDialogResult, DismissReason, Subscription, OverlayEnvelope } from "./v2/api.types";
+export type { OverlayElementTestIDs, DialogElementTestIDs, FieldElementTestIDs, ActionElementTestIDs, ConfirmElementTestIDs, PromptElementTestIDs, Capabilities, DialogOptionsV2, ToastOptionsV2, ConfirmOptionsV2, PromptOptionsV2, BurntAction, BurntField, ToastPatch, DialogHandle, ToastHandle, OverlayEvent, OverlayDialogResult, DismissReason, Subscription, OverlayEnvelope } from "./v2/api.types";
 export type { BurntConfig, BurntDialogTheme, BurntToastTheme, ThemeKind, ThemeSelection, ThemeByKind, BurntIcon, AssetIcon, BurntFont, BurntTextStyle, ActionAppearance, DeepPartial, DeepReadonly, Insets, Width } from "./v2/theme.types";

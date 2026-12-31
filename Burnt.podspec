@@ -1,6 +1,6 @@
 require 'json'
 
-package = JSON.parse(File.read(File.join(__dir__, '..', 'package.json')))
+package = JSON.parse(File.read(File.join(__dir__, 'package.json')))
 
 Pod::Spec.new do |s|
   s.name           = 'Burnt'
@@ -12,12 +12,12 @@ Pod::Spec.new do |s|
   s.homepage       = package['homepage']
   s.platform       = :ios, '13.0'
   s.swift_version  = '5.4'
-  s.source         = { git: 'https://github.com/nandorojo/burnt' }
+  s.source         = { git: 'https://github.com/caglar09/burnt' }
   s.static_framework = true
   s.dependency 'SPIndicator', '~> 1.6'
   s.dependency 'SPAlert', '~> 4.2'
 
-  s.dependency 'ExpoModulesCore'
+  s.dependency 'React-Core'
 
   # Swift/Objective-C compatibility
   s.pod_target_xcconfig = {
@@ -25,5 +25,5 @@ Pod::Spec.new do |s|
     'SWIFT_COMPILATION_MODE' => 'wholemodule'
   }
   
-  s.source_files = "**/*.{h,m,swift}"
+  s.source_files = "ios/**/*.{h,m,swift}"
 end

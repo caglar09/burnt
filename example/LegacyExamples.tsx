@@ -113,7 +113,7 @@ export default function LegacyExamples({onExit}:{onExit:()=>void}) {
             preset: "spinner",
             duration: 30,
           });
-          await new Promise((resolve) => setTimeout(resolve, 3000));
+          await new Promise<void>((resolve) => setTimeout(resolve, 3000));
           await Burnt.dismissAllAlerts();
           Burnt.alert({
             title: "Download completed.",

@@ -28,10 +28,10 @@ function validate(options: DialogOptions): void {
 function usesV2(options: DialogOptions | DialogOptionsV2): boolean {
   const o=options as DialogOptionsV2;
   return o.themeId!==undefined || o.theme!==undefined || o.id!==undefined || o.lifecycle!==undefined ||
-    o.testID!==undefined || o.accessibilityLabel!==undefined || typeof o.icon==="object" ||
+    o.testID!==undefined || o.testIDs!==undefined || o.testIDPrefix!==undefined || o.accessibilityLabel!==undefined || typeof o.icon==="object" ||
     ((o.title==null || !o.title.trim()) && typeof o.message==="string" && !!o.message.trim()) ||
-    !!o.actions?.some(a=>a.role!==undefined||a.appearance!==undefined||a.style==="warning"||a.disabled!==undefined||a.loading!==undefined||a.validatesFields!==undefined||a.testID!==undefined||a.accessibilityLabel!==undefined) ||
-    !!o.fields?.some(f=>f.label!==undefined||f.keyboardType!==undefined||f.autoCapitalize!==undefined||f.validationMessage!==undefined||f.testID!==undefined||f.accessibilityLabel!==undefined);
+    !!o.actions?.some(a=>a.role!==undefined||a.appearance!==undefined||a.style==="warning"||a.disabled!==undefined||a.loading!==undefined||a.validatesFields!==undefined||a.testID!==undefined||a.testIDs!==undefined||a.accessibilityLabel!==undefined) ||
+    !!o.fields?.some(f=>f.label!==undefined||f.keyboardType!==undefined||f.autoCapitalize!==undefined||f.validationMessage!==undefined||f.testID!==undefined||f.testIDs!==undefined||f.accessibilityLabel!==undefined);
 }
 export function dialog(options: DialogOptions): Promise<DialogResult>;
 export function dialog(options: DialogOptionsV2): Promise<OverlayDialogResult>;
@@ -64,11 +64,13 @@ export function dismissAllDialogs(): Promise<void> {
 }
 
 function v2Selection(options: ConfirmOptions | ConfirmOptionsV2) {
-  const {themeId,theme,id,testID,accessibilityLabel,lifecycle}=options as ConfirmOptionsV2;
+  const {themeId,theme,id,testID,testIDPrefix,accessibilityLabel,lifecycle}=options as ConfirmOptionsV2;
+  const {confirmButton,cancelButton,input,inputError,...elementIDs}=(options as PromptOptionsV2).testIDs??{};
+
   return {
     ...(themeId!==undefined?{themeId}:{}),...(theme!==undefined?{theme}:{}),
     ...(id!==undefined?{id}:{}),...(testID!==undefined?{testID}:{}),
-    ...(accessibilityLabel!==undefined?{accessibilityLabel}:{}),...(lifecycle!==undefined?{lifecycle}:{}),
+    ...(testIDPrefix!==undefined?{testIDPrefix}:{}),...(Object.keys(elementIDs).length?{testIDs:elementIDs}:{}),...(accessibilityLabel!==undefined?{accessibilityLabel}:{}),...(lifecycle!==undefined?{lifecycle}:{}),
   };
 }
 
@@ -80,10 +82,10 @@ export async function confirm(options: ConfirmOptions | ConfirmOptionsV2): Promi
     queuePolicy: options.queuePolicy,
     ...v2Selection(options),
     actions: [
-      { id: "cancel", title: options.cancelText ?? "Cancel", style: "cancel" },
+      { id: "cancel", title: options.cancelText ?? "Cancel", style: "cancel", testID:(options as ConfirmOptionsV2).testIDs?.cancelButton },
       {
         id: "confirm",
-        title: options.confirmText ?? "OK",
+        title: options.confirmText ?? "OK", testID:(options as ConfirmOptionsV2).testIDs?.confirmButton,
         style: options.destructive ? "destructive" : "default",
       },
     ],
@@ -105,10 +107,12 @@ export async function prompt(options: PromptOptions | PromptOptionsV2): Promise<
       value: options.value ?? "",
       required: options.required,
       maxLength: options.maxLength,
+      testID:(options as PromptOptionsV2).testIDs?.input,
+      ...((options as PromptOptionsV2).testIDs?.inputError?{testIDs:{error:(options as PromptOptionsV2).testIDs?.inputError}}:{}),
     }],
     actions: [
-      { id: "cancel", title: options.cancelText ?? "Cancel", style: "cancel" },
-      { id: "confirm", title: options.confirmText ?? "OK",
+      { id: "cancel", title: options.cancelText ?? "Cancel", style: "cancel", testID:(options as ConfirmOptionsV2).testIDs?.cancelButton },
+      { id: "confirm", title: options.confirmText ?? "OK", testID:(options as ConfirmOptionsV2).testIDs?.confirmButton,
         style: options.destructive ? "destructive" : "default" },
     ],
   });

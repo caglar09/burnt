@@ -9,21 +9,16 @@ import type { ThemeKind } from "./theme.types";
 type Native = Record<string,unknown>;
 type Emitter = {addListener(name:string,callback:(value:unknown)=>void):Subscription};
 type EmitterConstructor = new (native:Native)=>Emitter;
-type Core = {NativeModule?:unknown;NativeModulesProxy?:Record<string,unknown>;EventEmitter?:EmitterConstructor;LegacyEventEmitter?:EmitterConstructor};
-type Mode = "direct" | "legacy" | "unavailable";
-function core():Core {try{return require("expo-modules-core");}catch{return {};}}
+type Core={NativeEventEmitter?:EmitterConstructor};
+type Mode="react-native"|"unavailable";
+function core():Core {try{return require("react-native");}catch{return {};}}
 export function eventMode(native:Native|null,c:Core):Mode {
-  if(!native)return "unavailable";
-  // SDK 47 exposes stub addListener/removeListeners functions, not JS subscriptions.
-  // Modern Expo modules own their emitter; bridge proxies need the legacy wrapper.
-  const proxy=c.NativeModulesProxy?.Burnt===native;
-  const legacy=proxy || (typeof c.NativeModule!=="function" && typeof c.EventEmitter==="function");
-  if(legacy)return typeof (c.LegacyEventEmitter??c.EventEmitter)==="function"?"legacy":"unavailable";
-  return typeof native.addListener==="function"?"direct":"unavailable";
+  return native&&typeof native.addListener==="function"&&typeof native.removeListeners==="function"&&typeof c.NativeEventEmitter==="function"?"react-native":"unavailable";
 }
 function descriptor(native:Native):{data:Partial<Capabilities>|null;source:string} {
   try {
-    const value=native.burntCapabilities;
+    let value=native.burntCapabilities;
+    if(value==null&&typeof native.getConstants==="function")value=(native.getConstants.call(native) as {burntCapabilities?:unknown}|null)?.burntCapabilities;
     if(value && typeof value==="object")return {data:value as Partial<Capabilities>,source:"native constant"};
     if(typeof native.getCapabilities!=="function")return {data:null,source:"missing getCapabilities"};
     const result=native.getCapabilities.call(native);
@@ -34,7 +29,7 @@ function descriptor(native:Native):{data:Partial<Capabilities>|null;source:strin
     return {data:result && typeof result==="object"?result as Partial<Capabilities>:null,source:"native function"};
   }catch{return {data:null,source:"native capability read failed"};}
 }
-export function readNativeCapabilities(native:Native|null,mode:Mode= native && typeof native.addListener==="function"?"direct":"unavailable"):Capabilities {
+export function readNativeCapabilities(native:Native|null,mode:Mode=eventMode(native,core())):Capabilities {
   const base=noCapabilities(!!native);
   if(!native)return base;
   const {data}=descriptor(native);
@@ -53,27 +48,18 @@ export function readNativeCapabilities(native:Native|null,mode:Mode= native && t
   return base;
 }
 let emitterOwner:Native|null=null;
-let legacyEmitter:Emitter|null=null;
+let emitter:Emitter|null=null;
 export function subscribeNative(native:Native,c:Core,name:string,listener:(value:unknown)=>void):Subscription {
-  const mode=eventMode(native,c);
-  let sub:Subscription|undefined;
-  if(mode==="legacy"){
-    const Constructor=c.LegacyEventEmitter??c.EventEmitter;
-    if(Constructor){
-      if(emitterOwner!==native||!legacyEmitter){legacyEmitter=new Constructor(native);emitterOwner=native;}
-      sub=legacyEmitter.addListener(name,listener);
-    }
-  }else if(mode==="direct"){
-    sub=(native.addListener as Emitter["addListener"]).call(native,name,listener);
-  }
-  if(!sub||typeof sub.remove!=="function")throw new BurntError("ERR_NATIVE_PROTOCOL","Native event subscription is unavailable.");
-  const subscription=sub;let removed=false;
-  return {remove(){if(!removed){removed=true;subscription.remove();}}};
+  if(eventMode(native,c)!=="react-native"||!c.NativeEventEmitter)throw new BurntError("ERR_NATIVE_PROTOCOL","Native event subscription is unavailable.");
+  if(emitterOwner!==native||!emitter){emitter=new c.NativeEventEmitter(native);emitterOwner=native;}
+  const subscription=emitter.addListener(name,listener);
+  if(!subscription||typeof subscription.remove!=="function")throw new BurntError("ERR_NATIVE_PROTOCOL","Native event subscription is unavailable.");
+  let removed=false;return {remove(){if(!removed){removed=true;subscription.remove();}}};
 }
 function listen(kind:ThemeKind,listener:(value:unknown)=>void):Subscription {
   const native=optionalNativeModule();
   if(!native)throw new BurntError("ERR_NATIVE_UNAVAILABLE","Native module unavailable; rebuild the app with Burnt installed.");
-  return subscribeNative(native,core(),kind==="dialog"?"onDialogEvent":"onToastEvent",listener);
+  return subscribeNative(native,core(),kind==="dialog"?"burnt.onDialogEvent":"burnt.onToastEvent",listener);
 }
 // Internal diagnostic view, not a public SDK API. Only method presence and static metadata.
 export function inspectNativeTransport(){
