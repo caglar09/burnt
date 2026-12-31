@@ -45,15 +45,6 @@ jobs:
       - name: Install example
         working-directory: example
         run: corepack yarn install --no-frozen-lockfile
-      - name: Fix legacy RN 0.70 Boost archive mirror
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('example/node_modules/react-native/third-party-podspecs/boost.podspec')
-          source = p.read_text()
-          source = source.replace('https://boostorg.jfrog.io/artifactory/main/release/', 'https://archives.boost.io/release/')
-          p.write_text(source)
-          PY
       - name: Install CocoaPods
         working-directory: example/ios
         run: pod install

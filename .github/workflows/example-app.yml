@@ -41,7 +41,8 @@ jobs:
       - run: corepack yarn@1.22.22 install --frozen-lockfile
       - run: corepack yarn@1.22.22 --cwd example install --frozen-lockfile
       - name: Android SDK
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006'
       - name: Compile and build example APK
         working-directory: example/android
         run: ./gradlew :app:assembleDebug --no-daemon -PreactNativeArchitectures=x86_64
