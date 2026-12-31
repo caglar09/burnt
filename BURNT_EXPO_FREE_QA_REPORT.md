@@ -1,5 +1,7 @@
 # Burnt — Expo-Free Integration QA & Regression Report
 
+> The `qa-artifacts/` evidence referenced below (screenshots and logs) is not kept in the repository.
+
 Branch under test: `feat/expo-free-native-module`
 Host application: `example-bare` (RN 0.83.10 CLI, no Expo, installed local archive)
 Test date: 2026-12-02
