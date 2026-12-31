@@ -23,6 +23,7 @@ Babel aliases `burnt` and `burnt/web` to the repository source; Metro watches th
 - **Theme Lab:** all theme scopes, dialog variants, toast layouts, prompt/action states, safe resource fallbacks, nested modal/sheet, lifecycle, event metadata, 20 replacements and bounded JS-block probe.
 - **Behavior Lab:** 24 guided native test scenarios, grouped into seven behavior categories plus Diagnostics. Each test has its own configuration, purpose, instructions, expected outcome, live checks, actual event metadata and reset. Visual observations are separate from automatic checks.
 - **Legacy API examples:** existing confirm/prompt, dialog-over-dialog, toast/alert/loading/custom icons and modal regression.
+- **Auto Suite:** one-tap automatic checks (queued default toasts, queue limit and expiry, update, replace, dialog dismiss/reject), a tapped dialog action and a persistent wide toast for rotation.
 - Home: getCapabilities for actual native binary. Missing/older binary and web may reject v2 intentionally; no fabricated support flags.
 
 Optional resources from this directory before building:
