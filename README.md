@@ -12,7 +12,7 @@ Custom dialogs, interactive forms, banner and pill toasts, exact-instance handle
 [![iOS](https://img.shields.io/badge/iOS-UIKit%20%2F%20Swift-111827?style=flat-square)](docs/ARCHITECTURE.md)
 [![Android](https://img.shields.io/badge/Android-Views%20%2F%20Kotlin-047857?style=flat-square)](docs/ARCHITECTURE.md)
 [![API](https://img.shields.io/badge/Overlay%20API-v2%20candidate-FB9A70?style=flat-square)](docs/API_CONTRACT.md)
-[![JS checks](https://github.com/caglar09/burnt/actions/workflows/native-dialog-js.yml/badge.svg?branch=feat%2Fpart-07-theme-lab)](https://github.com/caglar09/burnt/actions/workflows/native-dialog-js.yml)
+[![JS checks](https://github.com/caglar09/burnt/actions/workflows/native-dialog-js.yml/badge.svg?branch=master)](https://github.com/caglar09/burnt/actions/workflows/native-dialog-js.yml)
 [![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
 
 [Quick start](#quick-start) · [Dialogs](#native-dialogs) · [Toasts](#native-toasts) · [Themes](#theme-engine) · [Playground](#developer-playground) · [API reference](#api-at-a-glance)
@@ -20,7 +20,7 @@ Custom dialogs, interactive forms, banner and pill toasts, exact-instance handle
 </div>
 
 > [!IMPORTANT]
-> **Expo-free development branch.** This branch replaces Expo Modules with React Native's own native-module adapters. Bare React Native does not need Expo installed. RN 0.83.10 is the separate test host, not a consumer version pin. New Architecture interop is used; Codegen TurboModule migration and device certification remain pending. The original Expo implementation is preserved on [feat/part-07-theme-lab](https://github.com/caglar09/burnt/tree/feat/part-07-theme-lab). The artwork illustrates design possibilities, not device screenshots.
+> **Burnt no longer uses Expo Modules.** It is a plain React Native native module, so a bare React Native app does not need Expo installed. RN 0.83.10 is the version of the [example app](example/README.md), not a consumer version pin. New Architecture interop is used; Codegen TurboModule migration and device certification are still pending. The last Expo-based implementation is preserved on [feat/part-07-theme-lab](https://github.com/caglar09/burnt/tree/feat/part-07-theme-lab). The artwork illustrates design possibilities, not device screenshots.
 
 ## Why Burnt?
 
@@ -400,7 +400,7 @@ Behavior Lab differentiates **automatic checks** from **manual visual observatio
 
 ### Use the enhanced fork
 
-The public upstream npm package is not evidence that these fork features are installed. To try the v2 candidate, use a local build from the development branch (the Playground commands above are the easiest route). For integration into another test app, build and pack this checkout:
+The public upstream npm package is not evidence that these fork features are installed. To try the v2 candidate, use a local build from `master` (the Playground commands above are the easiest route). For integration into another test app, build and pack this checkout:
 
 ```bash
 # In this repository:
@@ -413,7 +413,7 @@ Install the resulting local package archive in your test app, e.g. `yarn add fil
 
 ### Bare React Native (no Expo)
 
-Install the locally packed SDK in your app, run CocoaPods for iOS, and rebuild with React Native CLI. React Native autolinking discovers Burnt's podspec and Android ReactPackage. No Expo packages, Expo CLI or prebuild are required. Expo-host compatibility with the RN adapter requires separate validation; the original Expo implementation is still on the parent branch. This is an interop-based candidate, not yet a Codegen TurboModule.
+Install the locally packed SDK in your app, run CocoaPods for iOS, and rebuild with React Native CLI. React Native autolinking discovers Burnt's podspec and Android ReactPackage. No Expo packages, Expo CLI or prebuild are required. Use inside an Expo app has not been validated; the last Expo-based implementation is on `feat/part-07-theme-lab`. This is an interop-based candidate, not yet a Codegen TurboModule.
 
 ### Web (legacy)
 
@@ -494,7 +494,7 @@ Original upstream demos (not v2 recordings):
 
 ## Verification & compatibility
 
-The original Expo-based branch has prior JS/renderer checks; they do not prove the new bridge. The Expo-free branch adds [independent native builds and package checks](.github/workflows/expo-free-bare.yml). Device/runtime, modern architecture interop, release builds and benchmarks remain pending until recorded. See [bare integration plan and status](docs/EXPO_FREE_INTEGRATION.md).
+[CI](.github/workflows/example-app.yml) builds the JS package and the example app for Android and iOS. On 2026-12-31 the example built in release configuration and passed Auto Suite (10/10) on an Android emulator and an iOS simulator. Physical devices, the full Behavior Lab matrix and benchmarks remain pending. See [project state](docs/PROJECT_STATE.md) and the [Expo-free integration notes](docs/EXPO_FREE_INTEGRATION.md).
 
 ## Documentation
 
